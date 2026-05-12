@@ -1,0 +1,39 @@
+import {describe, test, expect} from "@jest/globals";
+import Storm from "../classes/Storm";
+
+describe ("Storm", () => {
+    test("start with default values", () => {
+        const storm = new Storm();
+
+        expect(storm.size).toBe(0.0);
+        expect(storm.damage).toBe(0.0);
+        expect(storm.populationAffected).toBe(0);
+    })
+
+    test("CalcOutages returns zero with damage = 0", () => {
+        const storm = new Storm();
+
+        storm.populationAffected = 1000;
+        storm.damage = 0.0;
+
+        expect(storm.calcOutages()).toBe(0);
+    })
+
+    test("CalcOutages return population times damage", () => {
+        const storm = new Storm();
+
+        storm.populationAffected = 1000;
+        storm.damage = 0.25;
+
+        expect(storm.calcOutages()).toBe(250);
+    })
+
+    test("CalcOutages returns full population when damage is one", () => {
+        const storm = new Storm();
+
+        storm.populationAffected = 1000;
+        storm.damage = 1.0;
+
+        expect(storm.calcOutages()).toBe(1000);
+    })
+})
