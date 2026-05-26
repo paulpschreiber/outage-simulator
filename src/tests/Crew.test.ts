@@ -4,8 +4,9 @@ import Point from "../classes/Point";
 
 describe("Crew", () => {
     test("start with default values", () => {
-        const crew = new Crew();
+        const crew = new Crew("Test");
 
+        expect(crew.name).toBe("Test");
         expect(crew.location.x).toBe(0.0);
         expect(crew.location.y).toBe(0.0);
         expect(crew.efficiency).toBe(0);
@@ -14,7 +15,7 @@ describe("Crew", () => {
     });
 
     test("Calculate returns cost * time", () => {
-        const crew = new Crew();
+        const crew = new Crew("Test");
 
         crew.cost = 10.0;
 
@@ -22,7 +23,7 @@ describe("Crew", () => {
     })
 
     test("moveCrew changes location", () => {
-        const crew = new Crew();
+        const crew = new Crew("Test");
         const destination = new Point();
 
         destination.setX(10.0);
@@ -36,7 +37,7 @@ describe("Crew", () => {
     })
 
     test("ChangeAvailability changes crew from available to not available(False)", () => {
-        const crew =  new Crew();
+        const crew =  new Crew("Test");
 
         crew.changeAvailability(false);
 

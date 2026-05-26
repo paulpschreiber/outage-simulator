@@ -3,15 +3,16 @@ import Storm from "../classes/Storm";
 
 describe ("Storm", () => {
     test("start with default values", () => {
-        const storm = new Storm();
+        const storm = new Storm("Test");
 
+        expect(storm.name).toBe("Test");
         expect(storm.size).toBe(0.0);
         expect(storm.damage).toBe(0.0);
         expect(storm.populationAffected).toBe(0);
     })
 
     test("CalcOutages returns zero with damage = 0", () => {
-        const storm = new Storm();
+        const storm = new Storm("Test");
 
         storm.populationAffected = 1000;
         storm.damage = 0.0;
@@ -20,7 +21,7 @@ describe ("Storm", () => {
     })
 
     test("CalcOutages return population times damage", () => {
-        const storm = new Storm();
+        const storm = new Storm("Test");
 
         storm.populationAffected = 1000;
         storm.damage = 0.25;
@@ -29,7 +30,7 @@ describe ("Storm", () => {
     })
 
     test("CalcOutages returns full population when damage is one", () => {
-        const storm = new Storm();
+        const storm = new Storm("Test");
 
         storm.populationAffected = 1000;
         storm.damage = 1.0;

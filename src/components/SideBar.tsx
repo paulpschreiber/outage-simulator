@@ -22,9 +22,9 @@ export function SideBar({ title, alignment, children }: SideBarProps) {
               {title}
             </h5>
           </div>
-          <nav className="flex min-w-[240px] flex-col gap-1 p-2 font-sans text-base font-normal text-blue-gray-700">
+          <div className="flex min-w-[240px] flex-col gap-1 p-2 font-sans text-base font-normal text-blue-gray-700 overflow-y-auto scrollbar-thin">
             {children}
-          </nav>
+          </div>
         </div>
       </div>
     </>
