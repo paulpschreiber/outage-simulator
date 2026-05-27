@@ -1,21 +1,23 @@
 import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import "./App.css";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
 import { ScoreBox } from "./components/ScoreBox.tsx";
 import Crew from "./classes/Crew.ts";
 import Storm from "./classes/Storm.ts";
 import { StormEntry } from "./components/StormEntry.tsx";
+import type { LatLngExpression } from "leaflet";
+import Point from "./classes/Point.ts";
+import { MapFocus } from "./components/MapFocus.tsx";
 
 function App() {
   const mapRef = useRef(null);
-  const latitude = 44.308127;
-  const longitude = -84.704229;
+  const [mapFocus, setMapFocus] = useState<LatLngExpression>([44.308127, -84.704229]);
 
   const crews = [
-    new Crew("Crew 1"),
-    new Crew("Crew 2"),
+    new Crew("In-State Crew"),
+    new Crew("Out-of-State Crew"),
     new Crew("Crew 3"),
     new Crew("Crew 4"),
     new Crew("Crew 5"),
@@ -30,6 +32,9 @@ function App() {
     new Crew("Crew 14"),
     new Crew("Crew 15")
   ];
+
+  crews[0].location = new Point(44, -84);
+  crews[1].location = new Point(41, -85.1);
 
   const storms = [
     new Storm("Storm 1"),
@@ -49,40 +54,46 @@ function App() {
     new Storm("Storm 15"),
   ];
 
+  storms[0].center = new Point(43, -85);
+  storms[0].size = 50000;
+
   return (
     <>
       <div className="flex relative">
         <SideBar title="Storms">
           {storms.map(element => {
-            return <StormEntry storm={element}/>;
+            return <StormEntry key={element.name} storm={element} entryClicked={setMapFocus}/>;
           })}
         </SideBar>
         <SideBar title="Crews" alignment="right">
           {crews.map(element => {
-            return <CrewEntry crew={element}/>;
+            return <CrewEntry key={element.name} crew={element} entryClicked={setMapFocus}/>;
           })}
         </SideBar>
         <ScoreBox score={10} />
         <div id="main" className="absolute z-0">
           <MapContainer
-            center={[latitude, longitude]}
+            center={mapFocus}
             zoom={8}
             ref={mapRef}
             style={{ height: "100vh", width: "100vw" }}
           >
-            <Marker position={[44, -84]}>
-              <Popup>Local Crew</Popup>
-            </Marker>
-            <Marker position={[41, -85.1]}>
-              <Popup>Out-of-State Crew</Popup>
-            </Marker>
-            <Circle
-              center={[43, -85]}
-              pathOptions={{ color: "red" }}
-              radius={50000}
-            >
-              <Popup>Outage</Popup>
-            </Circle>
+            <MapFocus pos={mapFocus}/>
+            {crews.map(crew => {
+              return <Marker key={crew.name} position={[crew.location.x, crew.location.y]}>
+                <Popup>{crew.name}</Popup>
+              </Marker>
+            })}
+            {storms.map(storm => {
+              return <Circle
+                key={storm.name}
+                center={[storm.center.x, storm.center.y]}
+                pathOptions={{ color: "red" }}
+                radius={storm.size}
+              >
+                <Popup>Outage</Popup>
+              </Circle>
+            })}
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
