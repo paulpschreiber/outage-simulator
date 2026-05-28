@@ -14,15 +14,18 @@ export default class Crew {
         this.cost = 0.0;
         this.isAvailable = true;
     }
-
+    //FR-3A: System shall keep track of the cost to deploy a crew
     public calcRate(time: number): number {
         return this.cost * time;
     }
 
+    //FR-3A-1: System shall alow for updates on the position of a crew
+    //FR-1E: Users shall assign outage teams to locations to restore storms
     public moveCrew(moveTo: Point): void {
         this.location = moveTo;
     }
 
+    //FR-1E-1: System shall update a crews availability upon assignment to a storm site
     public changeAvailability(available: boolean): void {
         this.isAvailable = available;
     }
