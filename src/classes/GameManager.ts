@@ -25,20 +25,22 @@ export default class GameManager {
         return false;
     }
 
+    //FR-1A: system allows users to run the simulator
     scenarioStart(): void {
         this.scenarioRunning = true;
     }
 
-
+    //FR-3D-1: system shall keep track of calculated number of outages at a given time
     scenarioUpdate(): void {
         this.totalPercentRestored = this.calcTotalPercent();
     }
 
-
+    //eventually will support FR-2C for leaderboard entry creation
     scenarioEnd(){
         this.scenarioRunning = false;
     }
 
+    //FR-3D-2: system shall keep a progress percentage of complete restoration based on remaining outages number
     calcTotalPercent() : number{
         if (this.stormStates.length == 0){
             return 0
