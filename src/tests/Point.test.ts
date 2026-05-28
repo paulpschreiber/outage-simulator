@@ -9,6 +9,7 @@ describe("Point", () => {
         expect(point.y).toBe(0.0);
     });
 
+    //Tests FR-3A-1: sytem shall allow for updates on the position of a crew
     test("setX changes x", () => {
         const point = new Point();
 
@@ -16,6 +17,7 @@ describe("Point", () => {
         expect(point.x).toBe(2.2);
     });
 
+    //Tests FR-3A-1: sytem shall allow for updates on the position of a crew
     test("setY changes y", () => {
         const point = new Point();
 
@@ -24,6 +26,7 @@ describe("Point", () => {
 
     });
 
+    //Tests FR-3A-1: sytem shall allow for updates on the position of a crew
     test("setx, sety changes both x,y", () => {
         const point = new Point();
 
