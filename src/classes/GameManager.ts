@@ -7,7 +7,8 @@ export default class GameManager {
     //currentScenario: Scenario; //implemented after Scenario is complete
     crewList: Array<Crew>;
     stormStates: Array<Storm>;
-    totalBudgetUsed: Number;
+    totalBudgetUsed: number;
+    scenarioRunning: boolean;
 
 
     constructor() {
@@ -16,41 +17,53 @@ export default class GameManager {
         this.crewList = [];
         this.stormStates = [];
         this.totalBudgetUsed = 0;
+        this.scenarioRunning = false;
     }
 
     loadScenarioFromDataBase(path:string) :boolean {
-
-        //honestly no idea where to start with this
+        //no database yet, return false
         return false;
     }
 
-    scenarioStart(){
-
-        return;
+    scenarioStart(): void {
+        this.scenarioRunning = true;
     }
 
 
-    scenarioUpdate(){
-
-        return;
+    scenarioUpdate(): void {
+        this.totalPercentRestored = this.calcTotalPercent();
     }
 
 
     scenarioEnd(){
-
-        return;
+        this.scenarioRunning = false;
     }
 
     calcTotalPercent() : number{
         if (this.stormStates.length == 0){
             return 0
         }
-        let x: number = 0;
-        for(let i: number = 0; i<this.stormStates.length;i++){
-            x += this.stormStates[i].calcOutages();
-        }
-        return x/this.stormStates.length
 
+        let totalOriginalOutages = 0;
+        let totalRemainingOutages = 0;
+
+        //calculate original number of outages, and remaining outages at a given time
+        //if we are only doing one storm present at a time, the FOR loop can be removed
+        for (let i = 0; i < this.stormStates.length; i++) { 
+            totalOriginalOutages += this.stormStates[i].calcOutages();
+            totalRemainingOutages += this.stormStates[i].calcOutagesRemaining();
+        }
+
+        if (totalRemainingOutages == 0) {
+            return 100.0;
+        }
+
+        //determine the number of restored outages so far
+        const restoredOutages = totalOriginalOutages - totalRemainingOutages;
+        //calculate the percent of total restoration based on restorations/starting outages number
+        const restoredPercent = (restoredOutages / totalOriginalOutages) * 100;
+
+        return restoredPercent;
     }
 
 
