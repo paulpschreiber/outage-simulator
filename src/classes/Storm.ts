@@ -16,11 +16,12 @@ export default class Storm {
         this.center = new Point();
         this.percentRestored = 0.0;
     }
-
+    //FR-3D: System shall keep track of the number of calculated outages
     calcOutages(): number {
         return Math.floor(this.populationAffected * this.damage);
     }
-
+    
+    //FR-3D-1: system shall update the number of remaining outages during a restoration
     calcOutagesRemaining(): number {
         const originalOutages = this.calcOutages();
         const restored = originalOutages * this.percentRestored;
