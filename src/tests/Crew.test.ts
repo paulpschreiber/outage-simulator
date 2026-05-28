@@ -14,6 +14,7 @@ describe("Crew", () => {
         expect(crew.isAvailable).toBe(true);
     });
 
+    //Test FR-3A: The system shall keep track of the cost to deploy each crew
     test("Calculate returns cost * time", () => {
         const crew = new Crew("Test");
 
@@ -22,6 +23,7 @@ describe("Crew", () => {
         expect(crew.calcRate(5.0)).toBe(50.0)
     })
 
+    //test FR-3A-1: The system shall allow for updates on the position of a crew
     test("moveCrew changes location", () => {
         const crew = new Crew("Test");
         const destination = new Point();
@@ -35,7 +37,7 @@ describe("Crew", () => {
         expect(crew.location.y).toBe(20.0);
 
     })
-
+    //Test FR-1E-1: the system shall update a crews availability if assigned to storm site
     test("ChangeAvailability changes crew from available to not available(False)", () => {
         const crew =  new Crew("Test");
 
