@@ -14,6 +14,10 @@ export type ScenarioState = {
 }
 
 export default class Scenario {//this entire class is filled with things we never wrote down which is crazy for a glorified data class
+    id: number | null;
+
+    name: string;
+
 
     leaderboardRecords: LeaderboardEntry[];
     stormUsed: Storm | null;
@@ -21,12 +25,20 @@ export default class Scenario {//this entire class is filled with things we neve
     initialState: ScenarioState | null;
 
     constructor() {
-
+        
+        this.id = null;
+        this.name = "";
         this.leaderboardRecords = []
         this.stormUsed = null;
         this.initialCrews = [];
         this.initialState = null;
     }
+
+    setScenario(id: number, name: string): void {
+        this.id = id;
+        this.name = name;
+    }
+    
     //FR-1C & FR-2A: each scenario will contain a seperate leaderboard
     addLeaderboardRecord(record: LeaderboardEntry): void {
         this.leaderboardRecords.push(record);
