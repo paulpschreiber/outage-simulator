@@ -9,3 +9,9 @@ services:
       MARIADB_DATABASE: outage
       MARIADB_USER: ${DB_USER}
       MARIADB_PASSWORD: ${DB_PASSWORD}
+  
+  setup-script:
+    build: 
+      dockerfile: ./setup.Dockerfile
+    env_file: ".env"
+    network_mode: service:db

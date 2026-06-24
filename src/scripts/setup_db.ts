@@ -1,4 +1,7 @@
-import { DATABASE } from "../lib/DatabaseUtil.ts";
+import { DATABASE, DBConnection } from "../lib/DatabaseUtil.ts";
+import { MariaDBQueryRunner } from "ts-sql-query/queryRunners/MariaDBQueryRunner.js";
+import { tScenario } from "../schemas/tScenario.ts";
+
 
 async function asyncFunction() {
     let conn;
@@ -26,6 +29,15 @@ async function asyncFunction() {
                         )");
 
         console.log("Leaderboard table created.");
+
+        const queryBuilder = new DBConnection(new MariaDBQueryRunner(conn));
+
+        queryBuilder.insertInto(tScenario).set({
+            name: "Test Scenario 1",
+            leaderboardId: 1
+        }).executeInsert();
+        console.log("Inserted Test Scenario 1");
+
     } catch (err) {
         // Print error
         console.log(err);
