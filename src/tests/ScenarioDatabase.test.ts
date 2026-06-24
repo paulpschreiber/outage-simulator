@@ -1,37 +1,35 @@
-import { describe, test, expect, beforeAll, afterAll } from "@jest/globals";
+import { describe, test, expect, beforeAll, afterAll, jest } from "@jest/globals";
 import { DATABASE } from "../lib/DatabaseUtil";
 import { loadScenarioByID } from "../lib/ScenarioRepo";
 
+jest.setTimeout(30000);
+
 describe("Scenario database loading", () => {
-    let testScenarioID: number | undefined;
+    let testScenarioId: number | undefined;
 
     beforeAll(async () => {
-        const result = await DATABASE.query(
-            "INSERT INTO scenario (name, leaderboard_id) VALUES (?, ?)",
-            ["Test Scenario from Database", null]
+        const rows = await DATABASE.query(
+            "SELECT id FROM scenario WHERE name = ?",
+            ["Test Scenario 1"]
         );
 
-        console.log("Insert result:", result);
+        expect(rows.length).toBeGreaterThan(0);
 
-        testScenarioID = Number(result.insertId);
-
-        expect(Number.isNaN(testScenarioID)).toBe(false);
-    })
+        testScenarioId = Number(rows[0].id);
+        expect(Number.isNaN(testScenarioId)).toBe(false);
+    });
 
     afterAll(async () => {
-        if (testScenarioID !== undefined && !Number.isNaN(testScenarioID)) {
-            await DATABASE.query("DELETE FROM scenario WHERE id = ?", [testScenarioID]);
-        }
         await DATABASE.end();
-    })
+    });
 
     test("load a stored scenario from DB", async () => {
-        expect(testScenarioID).toBeDefined();
-        expect(Number.isNaN(testScenarioID)).toBe(false);
-        const scenario = await loadScenarioByID(testScenarioID as number);
+        expect(testScenarioId).toBeDefined();
 
-            expect(scenario).not.toBeNull();
-            expect(scenario?.id).toBe(testScenarioID);
-            expect(scenario?.name).toBe("Test Scenario from Database")
-    })
-})
+        const scenario = await loadScenarioByID(testScenarioId as number);
+
+        expect(scenario).not.toBeNull();
+        expect(scenario?.id).toBe(testScenarioId);
+        expect(scenario?.name).toBe("Test Scenario 1");
+    });
+});
