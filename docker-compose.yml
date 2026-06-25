@@ -6,11 +6,11 @@ services:
       - 3306:3306
     environment:
       MARIADB_ROOT_PASSWORD: admin
-      MARIADB_DATABASE: outage
-      MARIADB_USER: outage_user
-      MARIADB_PASSWORD: outage_password
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
     healthcheck:
-      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -u root -p$$[MARIADB_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -u root -p$${MARIADB_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
 

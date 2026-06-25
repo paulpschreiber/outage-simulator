@@ -24,7 +24,7 @@ export const DATABASE = createPool({
 
 export class DBConnection extends MariaDBConnection<"DBConnection"> {}
 
-export async function loadAllScenariosFromDB() {
+export async function loadAllScenariosFromDB() : Promise<Scenario[]> {
     const queryBuilder = new DBConnection(new MariaDBPoolQueryRunner(DATABASE));
     
     let scenarioObjects = await Promise.resolve(queryBuilder
