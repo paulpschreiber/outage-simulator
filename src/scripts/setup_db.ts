@@ -118,24 +118,37 @@ async function asyncFunction() {
             leaderboardId: 1
         }).executeInsert();
 
-        // Insert storm for full scenario
+        // Insert large storm for full scenario
         await queryBuilder.insertInto(tStorm).set({
             scenarioId: fullScenarioId,
-            name: "Test Ice Storm",
-            size: 25.0,
+            name: "Kalamazoo Supercell",
+            size: 25000.0,
             damage: 0.40,
-            populationAffected: 10000,
-            centerX: 44.0,
-            centerY: -84.0,
+            populationAffected: 7485,
+            centerX: 42.292570406949,
+            centerY: -85.58655050912972,
             percentRestored: 0.25
         }).executeInsert();
+
+        // Insert small storm for full scenario
+        await queryBuilder.insertInto(tStorm).set({
+            scenarioId: fullScenarioId,
+            name: "Coldwater thunderstorm",
+            size: 15000.0,
+            damage: 0.15,
+            populationAffected: 948,
+            centerX: 41.9403,
+            centerY: -85.0005,
+            percentRestored: 0.0
+        }).executeInsert();
+
 
         // Insert first crew for full scenario
         await queryBuilder.insertInto(tCrew).set({
             scenarioId: fullScenarioId,
-            name: "Crew A",
-            locationX: 44.0,
-            locationY: -84.0,
+            name: "Grand Rapids Crew",
+            locationX: 42.9634,
+            locationY: -85.6681,
             efficiency: 10.0,
             cost: 1000.0,
             isAvailable: true
@@ -144,13 +157,37 @@ async function asyncFunction() {
         // Insert second crew for full scenario
         await queryBuilder.insertInto(tCrew).set({
             scenarioId: fullScenarioId,
-            name: "Crew B",
-            locationX: 43.0,
-            locationY: -85.0,
-            efficiency: 15.0,
-            cost: 1500.0,
-            isAvailable: false
+            name: "Lansing Crew",
+            locationX: 42.7325,
+            locationY: -84.5555,
+            efficiency: 11.0,
+            cost: 1100.0,
+            isAvailable: true
         }).executeInsert();
+
+        // Insert third crew for full scenario
+        await queryBuilder.insertInto(tCrew).set({
+            scenarioId: fullScenarioId,
+            name: "Jackson Crew",
+            locationX: 42.2459,
+            locationY: -84.4013,
+            efficiency: 12.0,
+            cost: 1200.0,
+            isAvailable: true
+        }).executeInsert();
+
+        // Insert second crew for full scenario
+        await queryBuilder.insertInto(tCrew).set({
+            scenarioId: fullScenarioId,
+            name: "South Bend Crew",
+            locationX: 41.6764,
+            locationY: -86.2520,
+            efficiency: 15.0,
+            cost: 2100.0,
+            isAvailable: true
+        }).executeInsert();
+
+
 
         // Insert initial state for full scenario
         await queryBuilder.insertInto(tScenarioInitialState).set({
