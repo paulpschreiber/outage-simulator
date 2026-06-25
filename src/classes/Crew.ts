@@ -7,11 +7,11 @@ export default class Crew {
     cost: number;
     isAvailable: boolean;
 
-    constructor(name: string) {
+    constructor(name: string, location?: Point, efficiency?: number, cost?: number) {
         this.name = name;
-        this.location = new Point();
-        this.efficiency = 0;
-        this.cost = 0.0;
+        this.location = location ?? new Point();
+        this.efficiency = efficiency ?? 0;
+        this.cost = cost ?? 0.0;
         this.isAvailable = true;
     }
     //FR-3A: System shall keep track of the cost to deploy a crew

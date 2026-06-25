@@ -8,12 +8,12 @@ export default class Storm {
     center: Point;
     percentRestored: number;
 
-    constructor(name : string) { 
+    constructor(name : string, size? : number, damage? : number, populationAffected?: number, center? : Point) { 
         this.name = name;
-        this.size = 0.0;
-        this.damage = 0.0;
-        this.populationAffected = 0;
-        this.center = new Point();
+        this.size = size ?? 0.0;
+        this.damage = damage ?? 0.0;
+        this.populationAffected = populationAffected ?? 0;
+        this.center = center ?? new Point();
         this.percentRestored = 0.0;
     }
     //FR-3D: System shall keep track of the number of calculated outages

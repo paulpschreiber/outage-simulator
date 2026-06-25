@@ -1,4 +1,4 @@
-import { DATABASE, DBConnection } from "../lib/DatabaseUtil.ts";
+import { DATABASE, DBConnection } from "../lib/DatabaseUtil.server.ts";
 import { MariaDBQueryRunner } from "ts-sql-query/queryRunners/MariaDBQueryRunner.js";
 import { tScenario } from "../schemas/tScenario.ts";
 import { tStorm } from "../schemas/tStorm.ts";

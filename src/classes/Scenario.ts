@@ -14,29 +14,24 @@ export type ScenarioState = {
 }
 
 export default class Scenario {//this entire class is filled with things we never wrote down which is crazy for a glorified data class
-    id: number | null;
+    id: number;
 
     name: string;
 
 
     leaderboardRecords: LeaderboardEntry[];
-    stormUsed: Storm | null;
+    initialStorms: Storm[] | null;
     initialCrews: Crew[];
     initialState: ScenarioState | null;
 
-    constructor() {
+    constructor(id: number, name?: string) {
         
-        this.id = null;
-        this.name = "";
+        this.id = id;
+        this.name = name ?? "";
         this.leaderboardRecords = []
-        this.stormUsed = null;
+        this.initialStorms = null;
         this.initialCrews = [];
         this.initialState = null;
-    }
-
-    setScenario(id: number, name: string): void {
-        this.id = id;
-        this.name = name;
     }
     
     //FR-1C & FR-2A: each scenario will contain a seperate leaderboard
@@ -49,16 +44,16 @@ export default class Scenario {//this entire class is filled with things we neve
         this.initialState = state;
     }
     //FR-1B: System Shall have different selectable storm scenarios
-    setStormUsed(storm: Storm): void {
-        this.stormUsed = storm;
+    addStorm(storm: Storm): void {
+        this.initialStorms?.push(storm);
     }
 
     //FR-1B-2: each scenario will have its own set of crews
     setInitialCrews(crews: Crew[]): void {
         this.initialCrews = crews;
     }
-    getStormUsed(): Storm | null {
-        return this.stormUsed;
+    getStorms(): Storm[] | null {
+        return this.initialStorms;
     }
 
     getInitialCrews(): Crew[] {

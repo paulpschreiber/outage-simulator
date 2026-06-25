@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeAll, afterAll, jest } from "@jest/globals";
-import { DATABASE } from "../lib/DatabaseUtil";
+import { DATABASE } from "../lib/DatabaseUtil.server";
 import { loadScenarioByID } from "../lib/ScenarioRepo";
 
 jest.setTimeout(30000);

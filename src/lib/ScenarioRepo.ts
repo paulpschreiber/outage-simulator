@@ -1,5 +1,5 @@
 import Scenario from "../classes/Scenario";
-import { DATABASE } from "./DatabaseUtil";
+import { DATABASE } from "./DatabaseUtil.server";
 
 export async function loadScenarioByID(id: number): Promise<Scenario | null> {
     const rows = await DATABASE.query(
@@ -13,8 +13,7 @@ export async function loadScenarioByID(id: number): Promise<Scenario | null> {
 
     const scenarioRow = rows[0];
 
-    const scenario = new Scenario();
-    scenario.setScenario(scenarioRow.id, scenarioRow.name);
+    const scenario = new Scenario(scenarioRow.id, scenarioRow.name);
 
     return scenario
 }
