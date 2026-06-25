@@ -2,12 +2,14 @@ import { config } from "dotenv";
 import { createPool } from "mariadb";
 import { MariaDBConnection } from "ts-sql-query/connections/MariaDBConnection.js";
 import { MariaDBPoolQueryRunner } from "ts-sql-query/queryRunners/MariaDBPoolQueryRunner.js";
+
 import { tScenario } from "../schemas/tScenario";
-import Scenario from "../classes/Scenario";
 import { tCrew } from "../schemas/tCrew";
+import { tStorm } from "../schemas/tStorm";
+
+import Scenario from "../classes/Scenario";
 import Crew from "../classes/Crew";
 import Point from "../classes/Point";
-import { tStorm } from "../schemas/tStorm";
 import Storm from "../classes/Storm";
 
 config();
