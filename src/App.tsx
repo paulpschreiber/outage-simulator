@@ -12,6 +12,12 @@ import { loadAllScenariosFromDB } from "./lib/DatabaseUtil.server.ts";
 // Runs on startup, only once
 const scenarios = await loadAllScenariosFromDB();
 
+const selectedScenario = 
+  scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
+  scenarios[0];
+
+
+
 // Component re-renders every state change
 function App() {
   const mapRef = useRef(null);
@@ -19,74 +25,221 @@ function App() {
     44.308127, -84.704229,
   ]);
 
-  let storms = scenarios[0].initialStorms ?? [];
-  let crews = scenarios[0].initialCrews ?? [];
+  const selectedScenario = 
+    scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
+    scenarios[0];
+  
+  //variable states are now owned by react and can be updated per frame locally
+  const [storms, setStorms] = useState(selectedScenario.initialStorms ?? []);
+  const [crews, setCrews] = useState(selectedScenario.initialCrews ?? []);
+  const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
+  const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
+  //const [isRunning, setIsRunning] = useState(false);
+  //const [timePassed, setTimePassed] = useState(0);
+  //const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
+
+
+  function assignCrewToStorm(crewName: string, stormName: string) {
+    setCrews((previousCrews) =>
+      previousCrews.map((crew) => {
+        if (crew.name !== crewName) {
+          return crew;
+        }
+
+        return Object.assign(
+          Object.create(Object.getPrototypeOf(crew)),
+          crew,
+          {
+            isAvailable: false,
+            assignedStormName: stormName,
+          });
+        })
+      );
+
+      setAssignmentMessage(`${crewName} assigned to ${stormName}`);
+      setSelectedCrewName(null);
+  }
 
   return (
-    <>
-      <div className="flex relative">
-        <SideBar title="Storms">
-          {storms.map((element) => {
-            return (
-              <StormEntry
-                key={element.name}
-                storm={element}
-                entryClicked={setMapFocus}
-              />
-            );
-          })}
-        </SideBar>
-        <SideBar title="Crews" alignment="right">
-          {crews.map((element) => {
-            return (
-              <CrewEntry
-                key={element.name}
-                crew={element}
-                entryClicked={setMapFocus}
-              />
-            );
-          })}
-        </SideBar>
-        <ScoreBox score={10} />
-        <div id="main" className="absolute z-0">
-          <MapContainer
-            center={mapFocus}
-            zoom={8}
-            ref={mapRef}
-            style={{ height: "100vh", width: "100vw" }}
-          >
-            <MapFocus pos={mapFocus} />
-            {crews.map((crew) => {
-              return (
-                <Marker
-                  key={crew.name}
-                  position={[crew.location.x, crew.location.y]}
-                >
-                  <Popup>{crew.name}</Popup>
-                </Marker>
-              );
-            })}
-            {storms.map((storm) => {
-              return (
-                <Circle
-                  key={storm.name}
-                  center={[storm.center.x, storm.center.y]}
-                  pathOptions={{ color: "red" }}
-                  radius={storm.size}
-                >
-                  <Popup>Outage</Popup>
-                </Circle>
-              );
-            })}
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+    
+    <div className="flex relative">
+      <SideBar title="Storms">
+        {storms.map((element) => {
+          return (
+            <StormEntry
+              key={element.name}
+              storm={element}
+              entryClicked={setMapFocus}
             />
-            {/* Additional map layers or components can be added here */}
-          </MapContainer>
+          );
+        })}
+      </SideBar>
+      <SideBar title="Crews" alignment="right">
+        {crews.map((crew) => {
+          const isSelected = selectedCrewName === crew.name;
+
+          return (
+            <div
+              key={crew.name}
+              style={{
+                marginBottom: "12px",
+                padding: "8px",
+                border: isSelected ? "2px solid black" : "1px solid #ccc",
+                borderRadius: "8px",
+                backgroundColor: isSelected ? "#f3f4f6" : "white",
+              }}
+            >
+              <div
+                onClick={() => {
+                  if (crew.isAvailable) {
+                    setSelectedCrewName(isSelected ? null : crew.name);
+                    setAssignmentMessage(null);
+                  }
+                }}
+                style={{
+                  cursor: crew.isAvailable ? "pointer" : "default",
+                }}
+              >
+                <CrewEntry crew={crew} entryClicked={setMapFocus} />
+              </div>
+
+              {!crew.isAvailable && (
+                <div style={{ marginTop: "6px", fontSize: "14px" }}>
+                  Assigned to: {crew.assignedStormName}
+                </div>
+              )}
+
+              {isSelected && crew.isAvailable && (
+                <div style={{ marginTop: "8px" }}>
+                  <label>
+                    Assign to storm:
+                    <select
+                      defaultValue=""
+                      onChange={(event) => {
+                        const stormName = event.target.value;
+
+                        if (stormName !== "") {
+                          assignCrewToStorm(crew.name, stormName);
+                        }
+                      }}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        marginTop: "4px",
+                        padding: "4px",
+                      }}
+                    >
+                      <option value="" disabled>
+                        Select storm
+                      </option>
+
+                      {storms.map((storm) => {
+                        return (
+                          <option key={storm.name} value={storm.name}>
+                            {storm.name}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </SideBar>
+      <ScoreBox score={10} />
+
+      <div style= {{
+        position: "fixed",
+        top: "20px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        zIndex: 999999,
+        backgroundColor: "white",
+        color: "black",
+        padding: "12px",
+        border: "1px solid black",
+        borderRadius: "8px",
+      }}
+      >
+        <div>{selectedCrewName === null
+        ? "Select a crew from the sidebar"
+        : `Selected crew: ${selectedCrewName}`}
         </div>
+
+        {assignmentMessage !== null && (
+          <div> {assignmentMessage}</div>
+        )}
       </div>
-    </>
+
+      <div id="main" className="absolute z-0">
+        <MapContainer
+          center={mapFocus}
+          zoom={8}
+          ref={mapRef}
+          style={{ height: "100vh", width: "100vw" }}
+        >
+          <MapFocus pos={mapFocus} />
+          {crews.map((crew) => {
+            return (
+              <Marker
+                key={crew.name}
+                position={[crew.location.x, crew.location.y]}
+                eventHandlers= {{
+                  click: () => {
+                    if (crew.isAvailable) {
+                      setSelectedCrewName(crew.name);
+                      setAssignmentMessage(null);
+                    }
+                  }
+                }}
+              >
+                <Popup>
+                  <div>
+                    <strong>{crew.name}</strong>
+                    <br />
+                    Cost: ${crew.cost}
+                    <br />
+                    Efficiency: {crew.efficiency}
+                    <br />
+                    Status: {crew.isAvailable ? "Available" : "Unavailable"}
+                    <br />
+                    Assigned Storm: {crew.assignedStormName ?? "None"}
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          })}
+          {storms.map((storm) => {
+            return (
+              <Circle
+                key={storm.name}
+                center={[storm.center.x, storm.center.y]}
+                pathOptions={{ color: "red" }}
+                radius={storm.size}
+              >
+                <Popup>
+                  <div>
+                    <strong>{storm.name}</strong>
+                    <br />
+                    Restored: {(storm.percentRestored * 100).toFixed(0)}%
+                    <br />
+                    Population affected: {storm.populationAffected}
+                    <br />
+                  </div>
+                </Popup>
+              </Circle>
+            );
+          })}
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          
+        </MapContainer>
+      </div>
+    </div>
   );
 }
 

@@ -6,6 +6,8 @@ export default class Crew {
     efficiency: number;
     cost: number;
     isAvailable: boolean;
+    assignedStormName: string | null;
+    
 
     constructor(name: string, location?: Point, efficiency?: number, cost?: number) {
         this.name = name;
@@ -13,6 +15,7 @@ export default class Crew {
         this.efficiency = efficiency ?? 0;
         this.cost = cost ?? 0.0;
         this.isAvailable = true;
+        this.assignedStormName = null;
     }
     //FR-3A: System shall keep track of the cost to deploy a crew
     public calcRate(time: number): number {
