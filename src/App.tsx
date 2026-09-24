@@ -8,6 +8,7 @@ import { StormEntry } from "./components/StormEntry.tsx";
 import type { LatLngExpression } from "leaflet";
 import { MapFocus } from "./components/MapFocus.tsx";
 import { loadAllScenariosFromDB } from "./lib/DatabaseUtil.server.ts";
+import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 
 // Runs on startup, only once
 const scenarios = await loadAllScenariosFromDB();
@@ -16,7 +17,7 @@ const selectedScenario =
   scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
   scenarios[0];
 
-
+const assignmentPolicy = new BasicCrewAssignmentPolicy();
 
 // Component re-renders every state change
 function App() {
@@ -25,9 +26,9 @@ function App() {
     44.308127, -84.704229,
   ]);
 
-  const selectedScenario = 
-    scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
-    scenarios[0];
+  //const selectedScenario = 
+    //scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
+    //scenarios[0];
   
   //variable states are now owned by react and can be updated per frame locally
   const [storms, setStorms] = useState(selectedScenario.initialStorms ?? []);
@@ -41,20 +42,8 @@ function App() {
 
   function assignCrewToStorm(crewName: string, stormName: string) {
     setCrews((previousCrews) =>
-      previousCrews.map((crew) => {
-        if (crew.name !== crewName) {
-          return crew;
-        }
-
-        return Object.assign(
-          Object.create(Object.getPrototypeOf(crew)),
-          crew,
-          {
-            isAvailable: false,
-            assignedStormName: stormName,
-          });
-        })
-      );
+      assignmentPolicy.assignCrew(previousCrews, crewName, stormName)
+  );
 
       setAssignmentMessage(`${crewName} assigned to ${stormName}`);
       setSelectedCrewName(null);
@@ -233,8 +222,10 @@ function App() {
             );
           })}
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution="Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China, TomTom"
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+            //attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            //url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           
         </MapContainer>
