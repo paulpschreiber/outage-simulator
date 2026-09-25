@@ -1,0 +1,51 @@
+{
+    "database": "outage",
+    "tables": {
+        "scenario": {
+            "columns": {
+                "id": "INT AUTO_INCREMENT PRIMARY KEY",
+                "name": "VARCHAR(255) NOT NULL",
+                "leaderboard_id": "INT"
+            }
+        },
+        "leaderboard_entry": {
+            "columns": {
+                "id": "INT AUTO_INCREMENT PRIMARY KEY",
+                "name": "VARCHAR(255) NOT NULL"
+            }
+        },
+        "storm": {
+            "columns": {
+                "id": "INT AUTO_INCREMENT PRIMARY KEY",
+                "scenario_id": "INT NOT NULL",
+                "name": "VARCHAR(255) NOT NULL",
+                "size": "DOUBLE NOT NULL",
+                "damage": "DOUBLE NOT NULL",
+                "population_affected": "INT NOT NULL",
+                "center_x": "DOUBLE NOT NULL",
+                "center_y": "DOUBLE NOT NULL",
+                "percent_restored": "DOUBLE NOT NULL DEFAULT 0"
+            }
+        },
+        "crew": {
+            "columns": {
+                "id": "INT AUTO_INCREMENT PRIMARY KEY",
+                "scenario_id": "INT NOT NULL",
+                "name": "VARCHAR(255) NOT NULL",
+                "location_x": "DOUBLE NOT NULL",
+                "location_y": "DOUBLE NOT NULL",
+                "efficiency": "DOUBLE NOT NULL",
+                "cost": "DOUBLE NOT NULL",
+                "is_available": "BOOLEAN NOT NULL DEFAULT TRUE"
+            }
+        },
+        "scenario_initial_state": {
+            "columns": {
+                "scenario_id": "INT PRIMARY KEY",
+                "time_passed": "DOUBLE NOT NULL",
+                "total_percent_restored": "DOUBLE NOT NULL",
+                "total_budget_used": "DOUBLE NOT NULL"
+            }
+        }
+    }
+}
