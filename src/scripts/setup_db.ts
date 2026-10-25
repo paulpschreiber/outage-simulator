@@ -18,16 +18,16 @@ async function asyncFunction() {
         console.log("Database created.");
         
         // Create tables from the external database definition.
-        const databaseFile = "./database.json";
+        const databaseFile = "./src/scripts/database.json";
         const definition = JSON.parse(await fs.readFile(databaseFile, 'utf8'));
 
         for (const [tableName, tableDefinition] of Object.entries(definition.tables)) {
             const columns = Object.entries((tableDefinition as { columns: Record<string, string> }).columns)
                 .map(([columnName, columnDefinition]) => `${columnName} ${columnDefinition}`)
-                .join(",\\n                        ");
+                .join(",\n                        ");
 
             await conn.query(
-                `CREATE TABLE IF NOT EXISTS ${tableName} (\\n                        ${columns}\\n                        )`
+                `CREATE TABLE IF NOT EXISTS ${tableName} (\n                        ${columns}\n                        )`
             );
 
             console.log(`${tableName} table created.`);
@@ -36,7 +36,7 @@ async function asyncFunction() {
         const queryBuilder = new DBConnection(new MariaDBQueryRunner(conn));
 
         // Load test data from the external JSON definition.
-        const testDataFile = "./test_data.json";
+        const testDataFile = "./src/scripts/test_data.json";
         const testData = JSON.parse(await fs.readFile(testDataFile, 'utf8'));
 
         // Delete old simple test scenario if it already exists
