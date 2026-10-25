@@ -41,12 +41,21 @@ function App() {
 
 
   function assignCrewToStorm(crewName: string, stormName: string) {
-    setCrews((previousCrews) =>
-      assignmentPolicy.assignCrew(previousCrews, crewName, stormName)
-  );
 
-      setAssignmentMessage(`${crewName} assigned to ${stormName}`);
-      setSelectedCrewName(null);
+    const selectedStorm = storms.find(
+      (storm) => storm.name === stormName
+    );
+
+    if (!selectedStorm) {
+      return;
+    }
+
+    setCrews((previousCrews) =>
+      assignmentPolicy.assignCrew(previousCrews, crewName, selectedStorm)
+    );
+
+    setAssignmentMessage(`${crewName} assigned to ${stormName}`);
+    setSelectedCrewName(null);
   }
 
   return (
