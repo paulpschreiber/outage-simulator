@@ -9,6 +9,7 @@ import type { LatLngExpression } from "leaflet";
 import { MapFocus } from "./components/MapFocus.tsx";
 import { loadAllScenariosFromDB } from "./lib/DatabaseUtil.server.ts";
 import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
+import ReactLeafletDriftMarker from "react-leaflet-drift-marker";
 
 // Runs on startup, only once
 const scenarios = await loadAllScenariosFromDB();
@@ -172,9 +173,10 @@ function App() {
           <MapFocus pos={mapFocus} />
           {crews.map((crew) => {
             return (
-              <Marker
+              <ReactLeafletDriftMarker
                 key={crew.name}
                 position={[crew.location.x, crew.location.y]}
+                duration={1000}
                 eventHandlers= {{
                   click: () => {
                     if (crew.isAvailable) {
@@ -197,7 +199,7 @@ function App() {
                     Assigned Storm: {crew.assignedStormName ?? "None"}
                   </div>
                 </Popup>
-              </Marker>
+              </ReactLeafletDriftMarker>
             );
           })}
           {storms.map((storm) => {
