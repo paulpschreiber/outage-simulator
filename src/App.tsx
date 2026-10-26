@@ -1,6 +1,6 @@
 import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import "./App.css";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
 import { ScoreBox } from "./components/ScoreBox.tsx";
@@ -34,6 +34,8 @@ function App() {
   //variable states are now owned by react and can be updated per frame locally
   const [storms, setStorms] = useState(selectedScenario.initialStorms ?? []);
   const [crews, setCrews] = useState(selectedScenario.initialCrews ?? []);
+  const [workingCrewNames, setWorkingCrewNames] = useState<string[]>([]);
+  const arrivalTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
   const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
   //const [isRunning, setIsRunning] = useState(false);
@@ -42,34 +44,130 @@ function App() {
 
 
   function assignCrewToStorm(crewName: string, stormName: string) {
-
     const selectedStorm = storms.find(
       (storm) => storm.name === stormName
     );
 
-    if (!selectedStorm) {
+    const selectedCrew = crews.find(
+      (crew) => crew.name === crewName
+    );
+
+    if (!selectedStorm || !selectedCrew || !selectedCrew.isAvailable) {
       return;
     }
 
+    // Existing assignment policy handles assignment and marker destination
     setCrews((previousCrews) =>
       assignmentPolicy.assignCrew(previousCrews, crewName, selectedStorm)
     );
+
+    // Allow the existing marker animation to finish before working
+    const timer = setTimeout(() => {
+      setWorkingCrewNames((previous) =>
+        previous.includes(crewName)
+          ? previous
+          : [...previous, crewName]
+      );
+    }, 1000);
+
+    arrivalTimers.current.push(timer);
 
     setAssignmentMessage(`${crewName} assigned to ${stormName}`);
     setSelectedCrewName(null);
   }
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setStorms((previousStorms) =>
+        previousStorms.map((storm) => {
+          // Find crews that have arrived at this storm
+          const workingCrews = crews.filter(
+            (crew) =>
+              crew.assignedStormName === storm.name &&
+              workingCrewNames.includes(crew.name)
+          );
+
+          // Combine all working crew efficiencies
+          const totalEfficiency = workingCrews.reduce(
+            (sum, crew) => sum + crew.efficiency,
+            0
+          );
+
+          if (totalEfficiency === 0 || storm.percentRestored >= 1) {
+            return storm;
+          }
+
+          // Efficiency 10 = 1% restoration per second
+          const newPercentRestored = Math.min(
+            1,
+            storm.percentRestored + totalEfficiency / 1000
+          );
+
+          return Object.assign(
+            Object.create(Object.getPrototypeOf(storm)),
+            storm,
+            { percentRestored: newPercentRestored }
+          );
+        })
+      );
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [crews, workingCrewNames]);
+
+  useEffect(() => {
+    return () => {
+      arrivalTimers.current.forEach(clearTimeout);
+    };
+  }, []);
+
   return (
     
     <div className="flex relative">
       <SideBar title="Storms">
-        {storms.map((element) => {
+        {storms.map((storm) => {
+          const workingCrews = crews.filter(
+            (crew) =>
+              crew.assignedStormName === storm.name &&
+              workingCrewNames.includes(crew.name)
+          );
+
+          const totalEfficiency = workingCrews.reduce(
+            (sum, crew) => sum + crew.efficiency,
+            0
+          );
+
           return (
-            <StormEntry
-              key={element.name}
-              storm={element}
-              entryClicked={setMapFocus}
-            />
+            <div key={storm.name}>
+              <StormEntry
+                storm={storm}
+                entryClicked={setMapFocus}
+              />
+
+              <div style={{ padding: "8px" }}>
+                <div>
+                  Restored: {(storm.percentRestored * 100).toFixed(1)}%
+                </div>
+
+                <progress
+                  value={storm.percentRestored}
+                  max={1}
+                  style={{ width: "100%", height: "18px" }}
+                />
+
+                <div style={{ fontSize: "12px" }}>
+                  Working crews: {workingCrews.length}
+                </div>
+
+                <div style={{ fontSize: "12px" }}>
+                  Combined efficiency: {totalEfficiency}
+                </div>
+
+                {storm.percentRestored >= 1 && (
+                  <div>Restoration Complete!</div>
+                )}
+              </div>
+            </div>
           );
         })}
       </SideBar>
