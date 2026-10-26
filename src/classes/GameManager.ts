@@ -31,8 +31,50 @@ export default class GameManager {
     }
 
     //FR-3D-1: system shall keep track of calculated number of outages at a given time
-    scenarioUpdate(): void {
+    scenarioUpdate(workingCrewNames: string[]): void {
+        if (!this.scenarioRunning) {
+            return;
+        }
+
+        this.timePassed += 1;
+
+        this.stormStates = this.stormStates.map((storm) => {
+
+            const workingCrews = this.crewList.filter(
+                (crew) =>
+                    crew.assignedStormName === storm.name &&
+                    workingCrewNames.includes(crew.name)
+            );
+
+            const totalEfficiency = workingCrews.reduce(
+                (sum, crew) => sum + crew.efficiency,
+                0
+            );
+
+            if (totalEfficiency === 0 || storm.percentRestored >= 1) {
+                return storm;
+            }
+
+            return Object.assign(
+                Object.create(Object.getPrototypeOf(storm)),
+                storm,
+                {
+                    percentRestored: Math.min(
+                        1,
+                        storm.percentRestored + totalEfficiency / 1000
+                    )
+                }
+            );
+        });
+
         this.totalPercentRestored = this.calcTotalPercent();
+
+        if (
+            this.stormStates.length > 0 &&
+            this.stormStates.every((storm) => storm.percentRestored >= 1)
+        ) {
+            this.scenarioEnd();
+        }
     }
 
     //eventually will support FR-2C for leaderboard entry creation

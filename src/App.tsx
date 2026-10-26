@@ -10,6 +10,8 @@ import { MapFocus } from "./components/MapFocus.tsx";
 import { loadAllScenariosFromDB } from "./lib/DatabaseUtil.server.ts";
 import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import ReactLeafletDriftMarker from "react-leaflet-drift-marker";
+import Gamemanager from "./classes/GameManager"
+import Storm from "./classes/Storm"
 
 // Runs on startup, only once
 const scenarios = await loadAllScenariosFromDB();
@@ -32,15 +34,26 @@ function App() {
     //scenarios[0];
   
   //variable states are now owned by react and can be updated per frame locally
-  const [storms, setStorms] = useState(selectedScenario.initialStorms ?? []);
+  const [storms, setStorms] = useState(() => (selectedScenario.initialStorms ?? []).map((storm) =>
+    Object.assign(Object.create(Storm.prototype) as Storm, storm)));
   const [crews, setCrews] = useState(selectedScenario.initialCrews ?? []);
   const [workingCrewNames, setWorkingCrewNames] = useState<string[]>([]);
   const arrivalTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
   const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
   //const [isRunning, setIsRunning] = useState(false);
-  //const [timePassed, setTimePassed] = useState(0);
+  const [timePassed, setTimePassed] = useState(0);
   //const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
+  const [timerStarted, setTimerStarted] = useState(false)
+  const [gameManager] = useState(() => new Gamemanager());
+
+
+  const minutes = Math.floor(timePassed / 60);
+  const seconds = timePassed % 60;
+
+  const formattedTime =
+    `${String(minutes).padStart(2, "0")}:` +
+    `${String(seconds).padStart(2, "0")}`;
 
 
   function assignCrewToStorm(crewName: string, stormName: string) {
@@ -61,6 +74,13 @@ function App() {
       assignmentPolicy.assignCrew(previousCrews, crewName, selectedStorm)
     );
 
+    // Start the simulation on the first assignment
+    if (!timerStarted) {
+      gameManager.scenarioStart();
+      setTimerStarted(true);
+    }
+
+
     // Allow the existing marker animation to finish before working
     const timer = setTimeout(() => {
       setWorkingCrewNames((previous) =>
@@ -76,50 +96,50 @@ function App() {
     setSelectedCrewName(null);
   }
 
+  // One simulation clock controls restoration and elapsed time
+  const allStormsRestored =
+    storms.length > 0 &&
+    storms.every((storm) => storm.percentRestored >= 1);
+
   useEffect(() => {
+    if (!timerStarted || allStormsRestored || storms.length === 0) {
+      return;
+    }
+
     const interval = setInterval(() => {
-      setStorms((previousStorms) =>
-        previousStorms.map((storm) => {
-          // Find crews that have arrived at this storm
-          const workingCrews = crews.filter(
-            (crew) =>
-              crew.assignedStormName === storm.name &&
-              workingCrewNames.includes(crew.name)
-          );
+      // Synchronize the GameManager with current React state
+      gameManager.crewList = crews;
+      gameManager.stormStates = storms;
 
-          // Combine all working crew efficiencies
-          const totalEfficiency = workingCrews.reduce(
-            (sum, crew) => sum + crew.efficiency,
-            0
-          );
+      // Run one simulation tick
+      gameManager.scenarioUpdate(workingCrewNames);
 
-          if (totalEfficiency === 0 || storm.percentRestored >= 1) {
-            return storm;
-          }
+      // Update React state to redraw the interface
+      setStorms(gameManager.stormStates);
+      setTimePassed(gameManager.timePassed);
 
-          // Efficiency 10 = 1% restoration per second
-          const newPercentRestored = Math.min(
-            1,
-            storm.percentRestored + totalEfficiency / 1000
-          );
-
-          return Object.assign(
-            Object.create(Object.getPrototypeOf(storm)),
-            storm,
-            { percentRestored: newPercentRestored }
-          );
-        })
-      );
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [crews, workingCrewNames]);
+
+  }, [
+    timerStarted,
+    allStormsRestored,
+    storms,
+    crews,
+    workingCrewNames,
+    gameManager,
+  ]);
 
   useEffect(() => {
     return () => {
       arrivalTimers.current.forEach(clearTimeout);
     };
   }, []);
+
+  if (!selectedScenario) {
+    return <div>No scenario data loaded.</div>;
+  }
 
   return (
     
@@ -268,6 +288,20 @@ function App() {
         {assignmentMessage !== null && (
           <div> {assignmentMessage}</div>
         )}
+
+        <div style={{
+          marginTop: "8px",
+          fontWeight: "bold",
+          fontSize: "18px"
+        }}>
+          Time Elapsed: {formattedTime}
+        </div>
+
+        {allStormsRestored && (
+          <div style={{ color: "green", fontWeight: "bold" }}>
+            All Storms Restored!
+          </div>
+        )}
       </div>
 
       <div id="main" className="absolute z-0">
@@ -310,21 +344,31 @@ function App() {
             );
           })}
           {storms.map((storm) => {
+            const restored = Math.max(0, Math.min(1, storm.percentRestored));
+
+            const red = Math.round(255 * (1 - restored));
+            const green = Math.round(255 * restored);
+
+            const stormColor = `rgb(${red}, ${green}, 0)`;
+
             return (
               <Circle
                 key={storm.name}
                 center={[storm.center.x, storm.center.y]}
-                pathOptions={{ color: "red" }}
+                pathOptions={{
+                  color: stormColor,
+                  fillColor: stormColor,
+                  fillOpacity: 0.25,
+                }}
                 radius={storm.size}
               >
                 <Popup>
                   <div>
                     <strong>{storm.name}</strong>
                     <br />
-                    Restored: {(storm.percentRestored * 100).toFixed(0)}%
+                    Restored: {(storm.percentRestored * 100).toFixed(1)}%
                     <br />
                     Population affected: {storm.populationAffected}
-                    <br />
                   </div>
                 </Popup>
               </Circle>
