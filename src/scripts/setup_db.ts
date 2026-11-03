@@ -35,6 +35,8 @@ async function asyncFunction() {
 
         const queryBuilder = new DBConnection(new MariaDBQueryRunner(conn));
 
+        await conn.query('DELETE FROM scenario_initial_state WHERE scenario_id NOT IN (SELECT id FROM scenario)');
+
         // Load test data from the external JSON definition.
         const testDataFile = "./src/scripts/test_data.json";
         const testData = JSON.parse(await fs.readFile(testDataFile, 'utf8'));
@@ -49,7 +51,29 @@ async function asyncFunction() {
             .executeSelectNoneOrOne();
 
         if (existingSimpleScenario !== null) {
-            await conn.query("DELETE FROM scenario WHERE id = ?", [existingSimpleScenario.id]);
+            const scenarioId = existingSimpleScenario.id;
+            
+            await conn.query(
+                "DELETE FROM scenario_initial_state WHERE scenario_id = ?",
+                [scenarioId]
+            );
+
+            await conn.query(
+                "DELETE FROM crew WHERE scenario_id = ?",
+                [scenarioId]
+            );
+
+            await conn.query(
+                "DELETE FROM storm WHERE scenario_id = ?",
+                [scenarioId]
+            );
+
+            await conn.query(
+                "DELETE FROM scenario WHERE id = ?",
+                [scenarioId]
+            );
+
+            console.log("Existing Test Scenario 1 deleted");
         }
 
         await queryBuilder.insertInto(tScenario).set({
@@ -79,10 +103,23 @@ async function asyncFunction() {
         }
 
         // Insert full scenario
-        const fullScenarioId = await queryBuilder.insertInto(tScenario).set({
+        await queryBuilder.insertInto(tScenario).set({
             name: fullScenarioName,
             leaderboardId: testData.fullScenario.leaderboardId
         }).executeInsert();
+
+        // Retrieve the actual ID assigned by MariaDB
+        const insertedScenario = await queryBuilder
+            .selectFrom(tScenario)
+            .where(tScenario.name.equals(fullScenarioName))
+            .select({
+                id: tScenario.id
+            })
+            .executeSelectOne();
+
+        const fullScenarioId = insertedScenario.id;
+
+        console.log("Full scenario database ID:", fullScenarioId);
 
         // Insert storms for full scenario
         for (const storm of testData.fullScenario.storms) {
