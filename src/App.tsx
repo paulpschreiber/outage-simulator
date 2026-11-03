@@ -17,8 +17,20 @@ import Storm from "./classes/Storm"
 const scenarios = await loadAllScenariosFromDB();
 
 const selectedScenario = 
-  scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
+  scenarios.find((scenario) => scenario.name == "Full Class Test Scenario") ??
   scenarios[0];
+console.log("All scenarios:", scenarios);
+console.log("Selected scenario:", selectedScenario);
+
+console.log(
+  "Loaded storms:",
+  selectedScenario?.initialStorms
+);
+
+console.log(
+  "Loaded crews:",
+  selectedScenario?.initialCrews
+);
 
 const assignmentPolicy = new BasicCrewAssignmentPolicy();
 
@@ -34,8 +46,18 @@ function App() {
     //scenarios[0];
   
   //variable states are now owned by react and can be updated per frame locally
-  const [storms, setStorms] = useState(() => (selectedScenario.initialStorms ?? []).map((storm) =>
-    Object.assign(Object.create(Storm.prototype) as Storm, storm)));
+  const [storms, setStorms] = useState(() =>
+    (selectedScenario.initialStorms ?? []).map((storm) =>
+      Object.assign(
+        Object.create(Storm.prototype) as Storm,
+        storm,
+        {
+          initialPopulationAffected: storm.populationAffected,
+          percentRestored: storm.populationAffected > 0 ? 0 : 1
+        }
+      )
+    )
+  );
   const [crews, setCrews] = useState(selectedScenario.initialCrews ?? []);
   const [workingCrewNames, setWorkingCrewNames] = useState<string[]>([]);
   const arrivalTimers = useRef<ReturnType<typeof setTimeout>[]>([]);

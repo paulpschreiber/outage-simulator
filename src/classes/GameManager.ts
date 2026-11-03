@@ -40,38 +40,55 @@ export default class GameManager {
 
         this.stormStates = this.stormStates.map((storm) => {
 
+            // Find crews currently working on this storm
             const workingCrews = this.crewList.filter(
                 (crew) =>
                     crew.assignedStormName === storm.name &&
                     workingCrewNames.includes(crew.name)
             );
 
+            // Combine the efficiency of all working crews
             const totalEfficiency = workingCrews.reduce(
                 (sum, crew) => sum + crew.efficiency,
                 0
             );
 
-            if (totalEfficiency === 0 || storm.percentRestored >= 1) {
+            if (totalEfficiency <= 0 || storm.populationAffected <= 0) {
                 return storm;
             }
 
+            // Subtract restored customers from the affected population
+            const remainingPopulation = Math.max(
+                0,
+                storm.populationAffected - totalEfficiency
+            );
+
+            // Calculate restoration progress using original population
+            const percentRestored =
+                storm.initialPopulationAffected > 0
+                    ? 1 - remainingPopulation / storm.initialPopulationAffected
+                    : 1;
+
+            // Return updated Storm object, preserving its class methods
             return Object.assign(
                 Object.create(Object.getPrototypeOf(storm)),
                 storm,
                 {
-                    percentRestored: Math.min(
-                        1,
-                        storm.percentRestored + totalEfficiency / 1000
-                    )
+                    populationAffected: remainingPopulation,
+                    percentRestored: percentRestored
                 }
             );
         });
 
+        // Update total restoration percentage
         this.totalPercentRestored = this.calcTotalPercent();
 
+        // Stop the simulation when all storms are restored
         if (
             this.stormStates.length > 0 &&
-            this.stormStates.every((storm) => storm.percentRestored >= 1)
+            this.stormStates.every(
+                (storm) => storm.populationAffected <= 0
+            )
         ) {
             this.scenarioEnd();
         }
@@ -83,31 +100,27 @@ export default class GameManager {
     }
 
     //FR-3D-2: system shall keep a progress percentage of complete restoration based on remaining outages number
-    calcTotalPercent() : number{
-        if (this.stormStates.length == 0){
-            return 0
+    calcTotalPercent(): number {
+        if (this.stormStates.length === 0) {
+            return 0;
         }
 
-        let totalOriginalOutages = 0;
-        let totalRemainingOutages = 0;
+        let totalOriginalPopulation = 0;
+        let totalRemainingPopulation = 0;
 
-        //calculate original number of outages, and remaining outages at a given time
-        //if we are only doing one storm present at a time, the FOR loop can be removed
-        for (let i = 0; i < this.stormStates.length; i++) { 
-            totalOriginalOutages += this.stormStates[i].calcOutages();
-            totalRemainingOutages += this.stormStates[i].calcOutagesRemaining();
+        for (const storm of this.stormStates) {
+            totalOriginalPopulation += storm.initialPopulationAffected;
+            totalRemainingPopulation += storm.populationAffected;
         }
 
-        if (totalRemainingOutages == 0) {
-            return 100.0;
+        if (totalOriginalPopulation === 0) {
+            return 100;
         }
 
-        //determine the number of restored outages so far
-        const restoredOutages = totalOriginalOutages - totalRemainingOutages;
-        //calculate the percent of total restoration based on restorations/starting outages number
-        const restoredPercent = (restoredOutages / totalOriginalOutages) * 100;
+        const restoredPopulation =
+            totalOriginalPopulation - totalRemainingPopulation;
 
-        return restoredPercent;
+        return (restoredPopulation / totalOriginalPopulation) * 100;
     }
 
 
