@@ -12,6 +12,7 @@ import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import ReactLeafletDriftMarker from "react-leaflet-drift-marker";
 import Gamemanager from "./classes/GameManager"
 import Storm from "./classes/Storm"
+import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
 
 // Runs on startup, only once
 const scenarios = await loadAllScenariosFromDB();
@@ -33,6 +34,7 @@ console.log(
 );
 
 const assignmentPolicy = new BasicCrewAssignmentPolicy();
+const reassignmentPolicy = new CrewReassignmentPolicy();
 
 // Component re-renders every state change
 function App() {
@@ -60,7 +62,7 @@ function App() {
   );
   const [crews, setCrews] = useState(selectedScenario.initialCrews ?? []);
   const [workingCrewNames, setWorkingCrewNames] = useState<string[]>([]);
-  const arrivalTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const arrivalTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
   const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
   //const [isRunning, setIsRunning] = useState(false);
@@ -79,6 +81,7 @@ function App() {
 
 
   function assignCrewToStorm(crewName: string, stormName: string) {
+
     const selectedStorm = storms.find(
       (storm) => storm.name === stormName
     );
@@ -87,13 +90,49 @@ function App() {
       (crew) => crew.name === crewName
     );
 
-    if (!selectedStorm || !selectedCrew || !selectedCrew.isAvailable) {
+    // Make sure the crew and storm exist
+    if (!selectedStorm || !selectedCrew) {
       return;
     }
 
-    // Existing assignment policy handles assignment and marker destination
+    // Don't assign crews to completed storms
+    if (selectedStorm.populationAffected <= 0) {
+      return;
+    }
+
+    // Don't reassign a crew to the storm it's already working on
+    if (selectedCrew.assignedStormName === stormName) {
+      return;
+    }
+
+    // Determine whether this is an initial assignment or reassignment
+    const isReassignment = selectedCrew.assignedStormName !== null;
+
+    // Choose the appropriate assignment policy
+    const policy = isReassignment
+      ? reassignmentPolicy
+      : assignmentPolicy;
+
+    // Cancel an existing arrival timer if the crew is traveling
+    const previousTimer = arrivalTimers.current.get(crewName);
+
+    if (previousTimer !== undefined) {
+      clearTimeout(previousTimer);
+      arrivalTimers.current.delete(crewName);
+    }
+
+    // Immediately stop the crew from working on its previous storm
+    setWorkingCrewNames((previous) =>
+      previous.filter((name) => name !== crewName)
+    );
+
+    // Assign or reassign using the appropriate policy
     setCrews((previousCrews) =>
-      assignmentPolicy.assignCrew(previousCrews, crewName, selectedStorm)
+      policy.assignCrew(
+        previousCrews,
+        crewName,
+        selectedStorm
+      )
     );
 
     // Start the simulation on the first assignment
@@ -102,19 +141,28 @@ function App() {
       setTimerStarted(true);
     }
 
-
-    // Allow the existing marker animation to finish before working
+    // Wait for the crew movement animation to finish
     const timer = setTimeout(() => {
+
       setWorkingCrewNames((previous) =>
         previous.includes(crewName)
           ? previous
           : [...previous, crewName]
       );
+
+      arrivalTimers.current.delete(crewName);
+
     }, 1000);
 
-    arrivalTimers.current.push(timer);
+    arrivalTimers.current.set(crewName, timer);
 
-    setAssignmentMessage(`${crewName} assigned to ${stormName}`);
+    // Update the interface
+    setAssignmentMessage(
+      isReassignment
+        ? `${crewName} reassigned to ${stormName}`
+        : `${crewName} assigned to ${stormName}`
+    );
+
     setSelectedCrewName(null);
   }
 
@@ -154,8 +202,14 @@ function App() {
   ]);
 
   useEffect(() => {
+    const timers = arrivalTimers.current;
+
     return () => {
-      arrivalTimers.current.forEach(clearTimeout);
+      timers.forEach((timer) => {
+        clearTimeout(timer);
+      });
+
+      timers.clear();
     };
   }, []);
 
@@ -230,13 +284,12 @@ function App() {
             >
               <div
                 onClick={() => {
-                  if (crew.isAvailable) {
                     setSelectedCrewName(isSelected ? null : crew.name);
                     setAssignmentMessage(null);
-                  }
+                  
                 }}
                 style={{
-                  cursor: crew.isAvailable ? "pointer" : "default",
+                  cursor: "pointer",
                 }}
               >
                 <CrewEntry crew={crew} entryClicked={setMapFocus} />
@@ -248,10 +301,12 @@ function App() {
                 </div>
               )}
 
-              {isSelected && crew.isAvailable && (
+              {isSelected && (
                 <div style={{ marginTop: "8px" }}>
                   <label>
-                    Assign to storm:
+                    {crew.assignedStormName
+                    ? "Reassign to storm:"
+                    : "Assign to storm:"}
                     <select
                       defaultValue=""
                       onChange={(event) => {
@@ -272,13 +327,17 @@ function App() {
                         Select storm
                       </option>
 
-                      {storms.map((storm) => {
-                        return (
+                      {storms
+                        .filter(
+                          (storm) =>
+                            storm.populationAffected > 0 &&
+                            storm.name !== crew.assignedStormName
+                        )
+                        .map((storm) => (
                           <option key={storm.name} value={storm.name}>
                             {storm.name}
                           </option>
-                        );
-                      })}
+                        ))}
                     </select>
                   </label>
                 </div>
@@ -342,10 +401,10 @@ function App() {
                 duration={1000}
                 eventHandlers= {{
                   click: () => {
-                    if (crew.isAvailable) {
+                  
                       setSelectedCrewName(crew.name);
                       setAssignmentMessage(null);
-                    }
+                    
                   }
                 }}
               >
@@ -357,7 +416,12 @@ function App() {
                     <br />
                     Efficiency: {crew.efficiency}
                     <br />
-                    Status: {crew.isAvailable ? "Available" : "Unavailable"}
+                    Status:{" "}
+                    {crew.assignedStormName === null
+                      ? "Available"
+                      : workingCrewNames.includes(crew.name)
+                        ? "Working"
+                        : "Traveling"}
                     <br />
                     Assigned Storm: {crew.assignedStormName ?? "None"}
                   </div>
