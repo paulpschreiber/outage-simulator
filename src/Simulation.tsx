@@ -1,0 +1,452 @@
+import { useEffect, useRef, useState } from "react";
+import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { SideBar } from "./components/SideBar.tsx";
+import { CrewEntry } from "./components/CrewEntry.tsx";
+import { ScoreBox } from "./components/ScoreBox.tsx";
+import { StormEntry } from "./components/StormEntry.tsx";
+import type { LatLngExpression } from "leaflet";
+import { MapFocus } from "./components/MapFocus.tsx";
+import ReactLeafletDriftMarker from "react-leaflet-drift-marker";
+import Gamemanager from "./classes/GameManager"
+import Storm from "./classes/Storm"
+import type Scenario from "./classes/Scenario.ts";
+import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
+import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
+
+export default function Simulation(args: {selectedScenario: Scenario}) {
+  const mapRef = useRef(null);
+  const [mapFocus, setMapFocus] = useState<LatLngExpression>([
+    44.308127, -84.704229,
+  ]);
+
+  //const selectedScenario = 
+    //scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
+    //scenarios[0];
+  
+  //variable states are now owned by react and can be updated per frame locally
+  const [storms, setStorms] = useState(() =>
+    (args.selectedScenario.initialStorms ?? []).map((storm) =>
+      Object.assign(
+        Object.create(Storm.prototype) as Storm,
+        storm,
+        {
+          initialPopulationAffected: storm.populationAffected,
+          percentRestored: storm.populationAffected > 0 ? 0 : 1
+        }
+      )
+    )
+  );
+  const [crews, setCrews] = useState(args.selectedScenario.initialCrews ?? []);
+  const [workingCrewNames, setWorkingCrewNames] = useState<string[]>([]);
+  const arrivalTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
+  const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
+  //const [isRunning, setIsRunning] = useState(false);
+  const [timePassed, setTimePassed] = useState(0);
+  //const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
+  const [timerStarted, setTimerStarted] = useState(false)
+  const [gameManager] = useState(() => new Gamemanager());
+  const assignmentPolicy = new BasicCrewAssignmentPolicy();
+  const reassignmentPolicy = new CrewReassignmentPolicy();
+
+
+  const minutes = Math.floor(timePassed / 60);
+  const seconds = timePassed % 60;
+
+  const formattedTime =
+    `${String(minutes).padStart(2, "0")}:` +
+    `${String(seconds).padStart(2, "0")}`;
+
+
+  function assignCrewToStorm(crewName: string, stormName: string) {
+
+    const selectedStorm = storms.find(
+      (storm) => storm.name === stormName
+    );
+
+    const selectedCrew = crews.find(
+      (crew) => crew.name === crewName
+    );
+
+    // Make sure the crew and storm exist
+    if (!selectedStorm || !selectedCrew) {
+      return;
+    }
+
+    // Don't assign crews to completed storms
+    if (selectedStorm.populationAffected <= 0) {
+      return;
+    }
+
+    // Don't reassign a crew to the storm it's already working on
+    if (selectedCrew.assignedStormName === stormName) {
+      return;
+    }
+
+    // Determine whether this is an initial assignment or reassignment
+    const isReassignment = selectedCrew.assignedStormName !== null;
+
+    // Choose the appropriate assignment policy
+    const policy = isReassignment
+      ? reassignmentPolicy
+      : assignmentPolicy;
+
+    // Cancel an existing arrival timer if the crew is traveling
+    const previousTimer = arrivalTimers.current.get(crewName);
+
+    if (previousTimer !== undefined) {
+      clearTimeout(previousTimer);
+      arrivalTimers.current.delete(crewName);
+    }
+
+    // Immediately stop the crew from working on its previous storm
+    setWorkingCrewNames((previous) =>
+      previous.filter((name) => name !== crewName)
+    );
+
+    // Assign or reassign using the appropriate policy
+    setCrews((previousCrews) =>
+      policy.assignCrew(
+        previousCrews,
+        crewName,
+        selectedStorm
+      )
+    );
+
+    // Start the simulation on the first assignment
+    if (!timerStarted) {
+      gameManager.scenarioStart();
+      setTimerStarted(true);
+    }
+
+    // Wait for the crew movement animation to finish
+    const timer = setTimeout(() => {
+
+      setWorkingCrewNames((previous) =>
+        previous.includes(crewName)
+          ? previous
+          : [...previous, crewName]
+      );
+
+      arrivalTimers.current.delete(crewName);
+
+    }, 1000);
+
+    arrivalTimers.current.set(crewName, timer);
+
+    // Update the interface
+    setAssignmentMessage(
+      isReassignment
+        ? `${crewName} reassigned to ${stormName}`
+        : `${crewName} assigned to ${stormName}`
+    );
+
+    setSelectedCrewName(null);
+  }
+
+  // One simulation clock controls restoration and elapsed time
+  const allStormsRestored =
+    storms.length > 0 &&
+    storms.every((storm) => storm.percentRestored >= 1);
+
+  useEffect(() => {
+    if (!timerStarted || allStormsRestored || storms.length === 0) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      // Synchronize the GameManager with current React state
+      gameManager.crewList = crews;
+      gameManager.stormStates = storms;
+
+      // Run one simulation tick
+      gameManager.scenarioUpdate(workingCrewNames);
+
+      // Update React state to redraw the interface
+      setStorms(gameManager.stormStates);
+      setTimePassed(gameManager.timePassed);
+
+    }, 1000);
+
+    return () => clearInterval(interval);
+
+  }, [
+    timerStarted,
+    allStormsRestored,
+    storms,
+    crews,
+    workingCrewNames,
+    gameManager,
+  ]);
+
+  useEffect(() => {
+    const timers = arrivalTimers.current;
+
+    return () => {
+      timers.forEach((timer) => {
+        clearTimeout(timer);
+      });
+
+      timers.clear();
+    };
+  }, []);
+
+  if (!args.selectedScenario) {
+    return <div>No scenario data loaded.</div>;
+  }
+
+  return (
+    
+    <div className="flex relative">
+      <SideBar title="Storms">
+        {storms.map((storm) => {
+          const workingCrews = crews.filter(
+            (crew) =>
+              crew.assignedStormName === storm.name &&
+              workingCrewNames.includes(crew.name)
+          );
+
+          const totalEfficiency = workingCrews.reduce(
+            (sum, crew) => sum + crew.efficiency,
+            0
+          );
+
+          return (
+            <div key={storm.name}>
+              <StormEntry
+                storm={storm}
+                entryClicked={setMapFocus}
+              />
+
+              <div style={{ padding: "8px" }}>
+                <div>
+                  Restored: {(storm.percentRestored * 100).toFixed(1)}%
+                </div>
+
+                <progress
+                  value={storm.percentRestored}
+                  max={1}
+                  style={{ width: "100%", height: "18px" }}
+                />
+
+                <div style={{ fontSize: "12px" }}>
+                  Working crews: {workingCrews.length}
+                </div>
+
+                <div style={{ fontSize: "12px" }}>
+                  Combined efficiency: {totalEfficiency}
+                </div>
+
+                {storm.percentRestored >= 1 && (
+                  <div>Restoration Complete!</div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </SideBar>
+      <SideBar title="Crews" alignment="right">
+        {crews.map((crew) => {
+          const isSelected = selectedCrewName === crew.name;
+
+          return (
+            <div
+              key={crew.name}
+              style={{
+                marginBottom: "12px",
+                padding: "8px",
+                border: isSelected ? "2px solid black" : "1px solid #ccc",
+                borderRadius: "8px",
+                backgroundColor: isSelected ? "#f3f4f6" : "white",
+              }}
+            >
+              <div
+                onClick={() => {
+                    setSelectedCrewName(isSelected ? null : crew.name);
+                    setAssignmentMessage(null);
+                  
+                }}
+                style={{
+                  cursor: "pointer",
+                }}
+              >
+                <CrewEntry crew={crew} entryClicked={setMapFocus} />
+              </div>
+
+              {!crew.isAvailable && (
+                <div style={{ marginTop: "6px", fontSize: "14px" }}>
+                  Assigned to: {crew.assignedStormName}
+                </div>
+              )}
+
+              {isSelected && (
+                <div style={{ marginTop: "8px" }}>
+                  <label>
+                    {crew.assignedStormName
+                    ? "Reassign to storm:"
+                    : "Assign to storm:"}
+                    <select
+                      defaultValue=""
+                      onChange={(event) => {
+                        const stormName = event.target.value;
+
+                        if (stormName !== "") {
+                          assignCrewToStorm(crew.name, stormName);
+                        }
+                      }}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        marginTop: "4px",
+                        padding: "4px",
+                      }}
+                    >
+                      <option value="" disabled>
+                        Select storm
+                      </option>
+
+                      {storms
+                        .filter(
+                          (storm) =>
+                            storm.populationAffected > 0 &&
+                            storm.name !== crew.assignedStormName
+                        )
+                        .map((storm) => (
+                          <option key={storm.name} value={storm.name}>
+                            {storm.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </SideBar>
+      <ScoreBox score={10} />
+
+      <div style= {{
+        position: "fixed",
+        top: "20px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        zIndex: 999999,
+        backgroundColor: "white",
+        color: "black",
+        padding: "12px",
+        border: "1px solid black",
+        borderRadius: "8px",
+      }}
+      >
+        <div>{selectedCrewName === null
+        ? "Select a crew from the sidebar"
+        : `Selected crew: ${selectedCrewName}`}
+        </div>
+
+        {assignmentMessage !== null && (
+          <div> {assignmentMessage}</div>
+        )}
+
+        <div style={{
+          marginTop: "8px",
+          fontWeight: "bold",
+          fontSize: "18px"
+        }}>
+          Time Elapsed: {formattedTime}
+        </div>
+
+        {allStormsRestored && (
+          <div style={{ color: "green", fontWeight: "bold" }}>
+            All Storms Restored!
+          </div>
+        )}
+      </div>
+
+      <div id="main" className="absolute z-0">
+        <MapContainer
+          center={mapFocus}
+          zoom={8}
+          ref={mapRef}
+          style={{ height: "100vh", width: "100vw" }}
+        >
+          <MapFocus pos={mapFocus} />
+          {crews.map((crew) => {
+            return (
+              <ReactLeafletDriftMarker
+                key={crew.name}
+                position={[crew.location.x, crew.location.y]}
+                duration={1000}
+                eventHandlers= {{
+                  click: () => {
+                  
+                      setSelectedCrewName(crew.name);
+                      setAssignmentMessage(null);
+                    
+                  }
+                }}
+              >
+                <Popup>
+                  <div>
+                    <strong>{crew.name}</strong>
+                    <br />
+                    Cost: ${crew.cost}
+                    <br />
+                    Efficiency: {crew.efficiency}
+                    <br />
+                    Status:{" "}
+                    {crew.assignedStormName === null
+                      ? "Available"
+                      : workingCrewNames.includes(crew.name)
+                        ? "Working"
+                        : "Traveling"}
+                    <br />
+                    Assigned Storm: {crew.assignedStormName ?? "None"}
+                  </div>
+                </Popup>
+              </ReactLeafletDriftMarker>
+            );
+          })}
+          {storms.map((storm) => {
+            const restored = Math.max(0, Math.min(1, storm.percentRestored));
+
+            const red = Math.round(255 * (1 - restored));
+            const green = Math.round(255 * restored);
+
+            const stormColor = `rgb(${red}, ${green}, 0)`;
+
+            return (
+              <Circle
+                key={storm.name}
+                center={[storm.center.x, storm.center.y]}
+                pathOptions={{
+                  color: stormColor,
+                  fillColor: stormColor,
+                  fillOpacity: 0.25,
+                }}
+                radius={storm.size}
+              >
+                <Popup>
+                  <div>
+                    <strong>{storm.name}</strong>
+                    <br />
+                    Restored: {(storm.percentRestored * 100).toFixed(1)}%
+                    <br />
+                    Population affected: {storm.populationAffected}
+                  </div>
+                </Popup>
+              </Circle>
+            );
+          })}
+          <TileLayer
+              attribution="Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China, TomTom"
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+            //attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            //url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          
+        </MapContainer>
+      </div>
+    </div>
+  );
+}

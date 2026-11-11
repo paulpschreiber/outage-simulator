@@ -20,6 +20,7 @@
     "react-dom": "^19.0.0-rc.1",
     "react-leaflet": "^5.0.0-rc.2",
     "react-leaflet-drift-marker": "^4.0.0",
+    "react-router-dom": "^7.18.5",
     "tailwindcss": "^4.3.0",
     "ts-sql-query": "^1.68.0",
     "vite-plugin-server-actions": "^1.2.0"
