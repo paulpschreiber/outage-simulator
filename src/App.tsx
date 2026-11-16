@@ -8,7 +8,7 @@ import Simulation from "./Simulation.tsx";
 const scenarios = await loadAllScenariosFromDB();
 
 const selectedScenario = 
-  scenarios.find((scenario) => scenario.name == "Test Scenario 1") ??
+  scenarios.find((scenario) => scenario.name == "Full Class Test Scenario") ??
   scenarios[0];
 console.log("All scenarios:", scenarios);
 console.log("Selected scenario:", selectedScenario);
