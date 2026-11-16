@@ -1,5 +1,6 @@
 import Crew from "./Crew";
 import Storm from "./Storm";
+import { OutageDiscovery } from "../simulation/OutageDiscovery";
 
 export default class GameManager {
     timePassed: number;
@@ -9,6 +10,7 @@ export default class GameManager {
     stormStates: Array<Storm>;
     totalBudgetUsed: number;
     scenarioRunning: boolean;
+    private outageDiscovery = new OutageDiscovery();
 
 
     constructor() {
@@ -79,6 +81,12 @@ export default class GameManager {
                 }
             );
         });
+        //check for popup outages
+        const newOutages = this.outageDiscovery.discoverOutages(this.stormStates);
+        //add popups as new storm objects
+        if (newOutages.length > 0) {
+            this.stormStates = [...this.stormStates, ...newOutages];
+        }
 
         // Update total restoration percentage
         this.totalPercentRestored = this.calcTotalPercent();

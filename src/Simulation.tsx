@@ -41,6 +41,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const arrivalTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
   const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
+  const [outageNotification, setOutageNotification] = useState<string | null>(null);
   //const [isRunning, setIsRunning] = useState(false);
   const [timePassed, setTimePassed] = useState(0);
   //const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
@@ -162,6 +163,28 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       // Run one simulation tick
       gameManager.scenarioUpdate(workingCrewNames);
 
+      const previousStormNames = new Set(
+        storms.map((storm) => storm.name)
+      );
+
+      const newOutages = gameManager.stormStates.filter(
+        (storm) =>
+          storm.isPopupOutage &&
+          !previousStormNames.has(storm.name)
+      );
+
+      //create notification for popup storms
+      if (newOutages.length > 0){
+        const names = newOutages.map((outage) => outage.name);
+
+        setOutageNotification(
+          newOutages.length === 1
+            ? `Additional outage discovered: ${names[0]}`
+            : `${newOutages.length} additonal outages discovered: ${names.join(", ")}`
+        );
+      }
+
+
       // Update React state to redraw the interface
       setStorms(gameManager.stormStates);
       setTimePassed(gameManager.timePassed);
@@ -217,6 +240,19 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
                 storm={storm}
                 entryClicked={setMapFocus}
               />
+
+              {storm.isPopipOutage && (
+                <div 
+                  style = {{
+                    padding: "4px 8px",
+                    color: "#b45309",
+                    fontWeight: "bold",
+                    fontSize: "12px"
+                  }}
+                >
+                  Additional Outage 
+                </div>
+              )}
 
               <div style={{ padding: "8px" }}>
                 <div>
@@ -348,6 +384,39 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           <div> {assignmentMessage}</div>
         )}
 
+        {outageNotification !== null && (
+          <div 
+            role = "alert"
+            style = {{
+              marginTop: "10px",
+              padding: "10px",
+              backgroundColor: "#ffedd5",
+              color: "#9a3412",
+              border: "1px solid #fb923c",
+              borderRadius: "6px",
+              maxWidth: "380px"
+            }}
+          >
+            <strong>New outage discovered</strong>
+
+            <div style={{ marginTop: "4px"}}>
+              {outageNotification}
+            </div>
+
+            <button 
+              type="button"
+              onClick={() => setOutageNotification(null)}
+              style = {{
+                marginTop: "8px",
+                padding: "4px 8px",
+                cursor: "pointer"
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <div style={{
           marginTop: "8px",
           fontWeight: "bold",
@@ -413,7 +482,10 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
             const red = Math.round(255 * (1 - restored));
             const green = Math.round(255 * restored);
 
-            const stormColor = `rgb(${red}, ${green}, 0)`;
+            const stormColor = 
+            storm.isPopipOutage && restored < 1
+            ? "#f59e0b"
+            : `rgb(${red}, ${green}, 0)`;
 
             return (
               <Circle
@@ -423,6 +495,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
                   color: stormColor,
                   fillColor: stormColor,
                   fillOpacity: 0.25,
+                  dashArray: storm.isPopupOutage ? "8 5": undefined,
                 }}
                 radius={storm.size}
               >

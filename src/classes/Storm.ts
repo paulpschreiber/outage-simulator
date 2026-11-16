@@ -8,6 +8,7 @@ export default class Storm {
     center: Point;
     percentRestored: number;
     initialPopulationAffected: number;
+    isPopupOutage: boolean = false;
 
     constructor(name : string, size? : number, damage? : number, populationAffected?: number, center? : Point) { 
         this.name = name;
