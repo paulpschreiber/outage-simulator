@@ -4,6 +4,7 @@ import Point from "../classes/Point"
 export class OutageDiscovery {
     //roll on 25%, 50%, and 75% of storm restoration
     private readonly milestones = [0.25, 0.50, 0.75];
+    private readonly maxActivePopupOutages = 4;
 
     //keep track of rolls
     private checkedMilestones = new Map<string, Set<number>>();
@@ -11,6 +12,12 @@ export class OutageDiscovery {
     private outageCounter = 0;
     discoverOutages(storms: Storm[]): Storm[] {
         const discoveredOutages: Storm[] = [];
+
+        let activePopupOutages = storms.filter(
+            storm =>
+                storm.isPopupOutage &&
+                storm.populationAffected > 0
+        ).length;
 
         for (const storm of storms) {
             //only allow main storms to create popup outages
@@ -25,13 +32,19 @@ export class OutageDiscovery {
             const checked = this.checkedMilestones.get(storm.name)!;
 
             for (const milestone of this.milestones) {
-                if (storm.percentRestored < milestone) {
+                if (storm.percentRestored < milestone &&
+                    !checked.has(milestone)
+                ) {
                     continue;
                 }
 
                 //make sure to skip previously rolled milestones
                 if (checked.has(milestone)) {
                     continue;
+                }
+
+                if (activePopupOutages >= this.maxActivePopupOutages) {
+                    break;
                 }
 
                 checked.add(milestone);
@@ -41,6 +54,7 @@ export class OutageDiscovery {
                     discoveredOutages.push(
                         this.generateOutage(storm)
                     );
+                    activePopupOutages++;
                 }
             }
         }

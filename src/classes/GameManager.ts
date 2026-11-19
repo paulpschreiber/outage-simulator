@@ -1,6 +1,7 @@
 import Crew from "./Crew";
 import Storm from "./Storm";
 import { OutageDiscovery } from "../simulation/OutageDiscovery";
+import { MainStormGenerator } from "../simulation/MainStormGenerator";
 
 export default class GameManager {
     timePassed: number;
@@ -12,6 +13,7 @@ export default class GameManager {
     scenarioRunning: boolean;
     readonly simulationDuration: number = 300;
     private outageDiscovery = new OutageDiscovery();
+    private mainStormGenerator = new MainStormGenerator();
 
 
     constructor() {
@@ -88,6 +90,18 @@ export default class GameManager {
         //add popups as new storm objects
         if (newOutages.length > 0) {
             this.stormStates = [...this.stormStates, ...newOutages];
+        }
+
+        const newMainStorms = 
+        this.mainStormGenerator.generateStorms(
+            this.stormStates
+        );
+
+        if (newMainStorms.length > 0) {
+            this.stormStates = [
+                ...this.stormStates,
+                ...newMainStorms
+            ];
         }
 
         // Update total restoration percentage

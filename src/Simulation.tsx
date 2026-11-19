@@ -238,7 +238,8 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
     
     <div className="flex relative">
       <SideBar title="Storms">
-        {storms.map((storm) => {
+        {storms.filter(storm => !storm.isPopupOutage || storm.populationAffected > 0)
+          .slice().reverse().map((storm) => {
           const workingCrews = crews.filter(
             (crew) =>
               crew.assignedStormName === storm.name &&
