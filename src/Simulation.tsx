@@ -42,24 +42,31 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
   const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
   const [outageNotification, setOutageNotification] = useState<string | null>(null);
-  //const [isRunning, setIsRunning] = useState(false);
   const [timePassed, setTimePassed] = useState(0);
-  //const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
   const [timerStarted, setTimerStarted] = useState(false)
   const [gameManager] = useState(() => new Gamemanager());
+  const gameOver = timePassed >= gameManager.simulationDuration;
   const assignmentPolicy = new BasicCrewAssignmentPolicy();
   const reassignmentPolicy = new CrewReassignmentPolicy();
 
 
-  const minutes = Math.floor(timePassed / 60);
-  const seconds = timePassed % 60;
+  const timeRemaining = Math.max(
+    0,
+    gameManager.simulationDuration - timePassed
+  )
 
-  const formattedTime =
-    `${String(minutes).padStart(2, "0")}:` +
-    `${String(seconds).padStart(2, "0")}`;
+  const minutes = Math.floor(timeRemaining / 60)
+  const seconds = timeRemaining % 60;
 
+  const formattedTime = 
+      `${String(minutes).padStart(2, "0")}:` +
+      `${String(seconds).padStart(2, "0")}`;
 
   function assignCrewToStorm(crewName: string, stormName: string) {
+
+    if (gameOver) {
+      return;
+    }
 
     const selectedStorm = storms.find(
       (storm) => storm.name === stormName
@@ -145,13 +152,9 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
     setSelectedCrewName(null);
   }
 
-  // One simulation clock controls restoration and elapsed time
-  const allStormsRestored =
-    storms.length > 0 &&
-    storms.every((storm) => storm.percentRestored >= 1);
 
   useEffect(() => {
-    if (!timerStarted || allStormsRestored || storms.length === 0) {
+    if (!timerStarted || gameOver) {
       return;
     }
 
@@ -195,7 +198,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
 
   }, [
     timerStarted,
-    allStormsRestored,
+    gameOver,
     storms,
     crews,
     workingCrewNames,
@@ -213,6 +216,19 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       timers.clear();
     };
   }, []);
+
+  //cancel crew arrivals on simulation end
+  useEffect(() => {
+    if (!gameOver) {
+      return;
+    }
+
+    arrivalTimers.current.forEach((timer) => {
+      clearTimeout(timer);
+    });
+
+    arrivalTimers.current.clear();
+  }, [gameOver]);
 
   if (!args.selectedScenario) {
     return <div>No scenario data loaded.</div>;
@@ -241,7 +257,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
                 entryClicked={setMapFocus}
               />
 
-              {storm.isPopipOutage && (
+              {storm.isPopupOutage && (
                 <div 
                   style = {{
                     padding: "4px 8px",
@@ -422,12 +438,18 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           fontWeight: "bold",
           fontSize: "18px"
         }}>
-          Time Elapsed: {formattedTime}
+          Time Remaining: {formattedTime}
         </div>
 
-        {allStormsRestored && (
-          <div style={{ color: "green", fontWeight: "bold" }}>
-            All Storms Restored!
+        {gameOver && (
+          <div
+            style = {{
+              marginTop: "10px",
+              color: "#dc2626",
+              fontWeight: "bold"
+            }}
+          >
+            Simulation Complete!
           </div>
         )}
       </div>
@@ -483,7 +505,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
             const green = Math.round(255 * restored);
 
             const stormColor = 
-            storm.isPopipOutage && restored < 1
+            storm.isPopupOutage && restored < 1
             ? "#f59e0b"
             : `rgb(${red}, ${green}, 0)`;
 

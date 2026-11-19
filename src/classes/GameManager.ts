@@ -10,6 +10,7 @@ export default class GameManager {
     stormStates: Array<Storm>;
     totalBudgetUsed: number;
     scenarioRunning: boolean;
+    readonly simulationDuration: number = 300;
     private outageDiscovery = new OutageDiscovery();
 
 
@@ -20,6 +21,7 @@ export default class GameManager {
         this.stormStates = [];
         this.totalBudgetUsed = 0;
         this.scenarioRunning = false;
+        
     }
 
     loadScenarioFromDataBase(path:string) :boolean {
@@ -92,13 +94,8 @@ export default class GameManager {
         this.totalPercentRestored = this.calcTotalPercent();
 
         // Stop the simulation when all storms are restored
-        if (
-            this.stormStates.length > 0 &&
-            this.stormStates.every(
-                (storm) => storm.populationAffected <= 0
-            )
-        ) {
-            this.scenarioEnd();
+        if (this.timePassed >= this.simulationDuration) {
+            this.scenarioEnd()
         }
     }
 
