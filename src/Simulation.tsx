@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { Circle, MapContainer, Popup, TileLayer } from "react-leaflet";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
 import { ScoreBox } from "./components/ScoreBox.tsx";

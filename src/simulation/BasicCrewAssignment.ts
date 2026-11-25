@@ -1,6 +1,6 @@
 import type Crew from "../classes/Crew";
 import type Storm from "../classes/Storm";
-import type { CrewAssignmentPolicy } from "./CrewAssignmentPolicy";
+import type { CrewAssignmentPolicy } from "./CrewAssignment";
 
 export class BasicCrewAssignmentPolicy implements CrewAssignmentPolicy {
 

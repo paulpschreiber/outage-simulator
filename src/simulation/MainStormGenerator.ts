@@ -16,9 +16,6 @@ export class MainStormGenerator {
     // Prevents repeating storm templates until the pool is exhausted
     private usedTemplates = new Set<string>();
 
-    // Ensures every generated storm has a unique name
-    private stormCounter = 0;
-
     generateStorms(storms: Storm[]): Storm[] {
 
         // Check every existing main storm for 75% restoration

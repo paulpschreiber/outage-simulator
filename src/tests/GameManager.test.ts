@@ -60,7 +60,7 @@ describe ("GameManager", () => {
 
         manager.stormStates = [storm];
 
-        manager.scenarioUpdate();
+        manager.scenarioUpdate([]);
 
         expect(manager.totalPercentRestored).toBe(50.0);
     })
