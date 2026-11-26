@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { Circle, MapContainer, Popup, TileLayer } from "react-leaflet";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
 import { ScoreBox } from "./components/ScoreBox.tsx";
@@ -358,17 +358,26 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
                         Select storm
                       </option>
 
-                      {storms
-                        .filter(
-                          (storm) =>
-                            storm.populationAffected > 0 &&
-                            storm.name !== crew.assignedStormName
-                        )
-                        .map((storm) => (
-                          <option key={storm.name} value={storm.name}>
-                            {storm.name}
-                          </option>
-                        ))}
+                      {[
+                        { label: "Main Storms", isPopup: false },
+                        { label: "Popup Outages", isPopup: true }
+                      ].map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {storms
+                            .filter(
+                              (storm) =>
+                                Boolean(storm.isPopupOutage) === group.isPopup &&
+                                storm.populationAffected > 0 &&
+                                storm.name !== crew.assignedStormName
+                            )
+                            .sort((a, b) => a.name.localeCompare(b.name))
+                            .map((storm) => (
+                              <option key={storm.name} value={storm.name}>
+                                {storm.name}
+                              </option>
+                            ))}
+                        </optgroup>
+                      ))}
                     </select>
                   </label>
                 </div>
