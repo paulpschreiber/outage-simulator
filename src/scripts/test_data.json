@@ -89,5 +89,10 @@
             "totalPercentRestored": 0.0,
             "totalBudgetUsed": 0.0
         }
-    }
+    },
+    "leaderboardEntries": [
+        { "leaderboardId": 1, "name": "Test Record 1", "score": 9200 },
+        { "leaderboardId": 1, "name": "Test Record 2", "score": 8750 },
+        { "leaderboardId": 1, "name": "Test Record 3", "score": 7600 }
+    ]
 }

@@ -6,11 +6,13 @@ import { MariaDBPoolQueryRunner } from "ts-sql-query/queryRunners/MariaDBPoolQue
 import { tScenario } from "../schemas/tScenario";
 import { tCrew } from "../schemas/tCrew";
 import { tStorm } from "../schemas/tStorm";
+import { tLeaderboardEntry } from "../schemas/tLeaderboardEntry";
 
 import Scenario from "../classes/Scenario";
 import Crew from "../classes/Crew";
 import Point from "../classes/Point";
 import Storm from "../classes/Storm";
+import LeaderboardEntry from "../classes/LeaderboardEntry";
 
 config();
 
@@ -24,6 +26,23 @@ export const DATABASE = createPool({
 
 export class DBConnection extends MariaDBConnection<"DBConnection"> {}
 
+export async function loadLeaderboardEntriesFromDB(leaderboardId : number): Promise<LeaderboardEntry[]> {
+    const queryBuilder = new DBConnection(new MariaDBPoolQueryRunner(DATABASE));
+
+    const rows = await queryBuilder
+      .selectFrom(tLeaderboardEntry)
+      .select({
+        leaderboard_id: tLeaderboardEntry.leaderboard_id,
+        name: tLeaderboardEntry.name,
+        score: tLeaderboardEntry.score,
+      })
+      .where(tLeaderboardEntry.leaderboard_id.equals(leaderboardId))
+      .orderBy("score", "desc")
+      .executeSelectMany();
+
+    return rows.map(row => new LeaderboardEntry(row.name, row.score));
+}
+
 export async function loadAllScenariosFromDB() : Promise<Scenario[]> {
     const queryBuilder = new DBConnection(new MariaDBPoolQueryRunner(DATABASE));
     
@@ -36,7 +55,7 @@ export async function loadAllScenariosFromDB() : Promise<Scenario[]> {
       })
       .executeSelectMany());
 
-    let scenarios = scenarioObjects.map(scenario => new Scenario(scenario.id, scenario.name));
+    let scenarios = scenarioObjects.map(scenario => new Scenario(scenario.id, scenario.leaderboardId, scenario.name));
 
     for (const [index, scenario] of scenarios.entries()) {
         let crewObjects = await Promise.resolve(queryBuilder.selectFrom(tCrew).where(tCrew.scenarioId.equals(scenario.id)).select({

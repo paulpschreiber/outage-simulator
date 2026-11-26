@@ -19,24 +19,19 @@ export default class Scenario {//this entire class is filled with things we neve
     name: string;
 
 
-    leaderboardRecords: LeaderboardEntry[];
+    leaderboardId: number;
     initialStorms: Storm[] | null;
     initialCrews: Crew[];
     initialState: ScenarioState | null;
 
-    constructor(id: number, name?: string) {
+    constructor(id: number, leaderboard_id: number, name?: string) {
         
         this.id = id;
         this.name = name ?? "";
-        this.leaderboardRecords = []
+        this.leaderboardId = leaderboard_id;
         this.initialStorms = null;
         this.initialCrews = [];
         this.initialState = null;
-    }
-    
-    //FR-1C & FR-2A: each scenario will contain a seperate leaderboard
-    addLeaderboardRecord(record: LeaderboardEntry): void {
-        this.leaderboardRecords.push(record);
     }
 
     //FR-1B-1: Each scenario will have its own initial state

@@ -4,6 +4,7 @@ import { tScenario } from "../schemas/tScenario.ts";
 import { tStorm } from "../schemas/tStorm.ts";
 import { tCrew } from "../schemas/tCrew.ts";
 import { tScenarioInitialState } from "../schemas/tScenarioInitialState.ts";
+import { tLeaderboardEntry } from "../schemas/tLeaderboardEntry.ts";
 import {promises as fs} from 'fs';
 
 async function asyncFunction() {
@@ -157,6 +158,22 @@ async function asyncFunction() {
         }).executeInsert();
 
         console.log(`Inserted ${fullScenarioName}`);
+
+        // Insert test leaderboard entries, replacing any earlier copies of the same test rows
+        for (const entry of testData.leaderboardEntries) {
+            await conn.query(
+                "DELETE FROM leaderboard_entry WHERE leaderboard_id = ? AND name = ?",
+                [entry.leaderboardId, entry.name]
+            );
+
+            await queryBuilder.insertInto(tLeaderboardEntry).set({
+                leaderboard_id: entry.leaderboardId,
+                name: entry.name,
+                score: entry.score
+            }).executeInsert();
+        }
+
+        console.log(`Inserted ${testData.leaderboardEntries.length} leaderboard entries.`);
 
     } catch (err) {
         // Print error
