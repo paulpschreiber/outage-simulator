@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Circle, MapContainer, Popup, TileLayer } from "react-leaflet";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
@@ -12,8 +13,10 @@ import Storm from "./classes/Storm"
 import type Scenario from "./classes/Scenario.ts";
 import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
+import { SimulationScoring } from "./simulation/SimulationScoring.ts";
 
 export default function Simulation(args: {selectedScenario: Scenario}) {
+  const navigate = useNavigate();
   const mapRef = useRef(null);
   const [mapFocus, setMapFocus] = useState<LatLngExpression>([
     44.308127, -84.704229,
@@ -45,9 +48,20 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const [timePassed, setTimePassed] = useState(0);
   const [timerStarted, setTimerStarted] = useState(false)
   const [gameManager] = useState(() => new Gamemanager());
+  const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
+  const [totalCustomersRestored, setTotalCustomersRestored] = useState(0);
   const gameOver = timePassed >= gameManager.simulationDuration;
   const assignmentPolicy = new BasicCrewAssignmentPolicy();
   const reassignmentPolicy = new CrewReassignmentPolicy();
+
+  //keep track of players current score
+  const currentScore = SimulationScoring.calculateScore(
+    totalCustomersRestored, totalBudgetUsed
+  )
+
+  const completedStorms = storms.filter(
+    (storm) => storm.populationAffected <= 0).length;
+  
 
 
   const timeRemaining = Math.max(
@@ -191,6 +205,8 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       // Update React state to redraw the interface
       setStorms(gameManager.stormStates);
       setTimePassed(gameManager.timePassed);
+      setTotalBudgetUsed(gameManager.totalBudgetUsed);
+      setTotalCustomersRestored(gameManager.totalCustomersRestored);
 
     }, 1000);
 
@@ -386,7 +402,79 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           );
         })}
       </SideBar>
-      <ScoreBox score={10} />
+      <ScoreBox score={currentScore} />
+      
+      <div
+        style={{
+          position: "fixed",
+          bottom: "20px",
+          right: "20px",
+          zIndex: 1000,
+          backgroundColor: "white",
+          color: "black",
+          padding: "14px 20px",
+          border: "1px solid #ccc",
+          borderRadius: "8px",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+          textAlign: "center",
+          minWidth: "200px",
+        }}
+      >
+        {/* Customers restored */}
+        <div
+          style={{
+            fontSize: "14px",
+            fontWeight: "bold",
+            marginBottom: "4px",
+          }}
+        >
+          Total Outages Restored
+        </div>
+
+        <div
+          style={{
+            fontSize: "24px",
+            fontWeight: "bold",
+            color: "#16a34a",
+          }}
+        >
+          {totalCustomersRestored.toLocaleString("en-US")}
+        </div>
+
+        <div
+          style={{
+            height: "1px",
+            backgroundColor: "#ddd",
+            margin: "12px 0",
+          }}
+        />
+
+        {/* Operating cost */}
+        <div
+          style={{
+            fontSize: "13px",
+            fontWeight: "bold",
+            marginBottom: "4px",
+          }}
+        >
+          Total Operating Cost
+        </div>
+
+        <div
+          style={{
+            fontSize: "20px",
+            fontWeight: "bold",
+            color: "#dc2626",
+          }}
+        >
+          ${totalBudgetUsed.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </div>
+      </div>
+
+
 
       <div style= {{
         position: "fixed",
@@ -552,6 +640,121 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           
         </MapContainer>
       </div>
+
+      {/* End-of-game report */}
+      {gameOver && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000000,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "white",
+              color: "black",
+              padding: "30px",
+              borderRadius: "12px",
+              width: "360px",
+              maxWidth: "90vw",
+              textAlign: "center",
+              boxShadow: "0 4px 20px rgba(0, 0, 0, 0.25)",
+            }}
+          >
+            <h2
+              style={{
+                fontSize: "24px",
+                fontWeight: "bold",
+                marginBottom: "8px",
+              }}
+            >
+              Simulation Complete!
+            </h2>
+
+            <p style={{ marginBottom: "24px", color: "#666" }}>
+              Final Storm Restoration Report
+            </p>
+
+            <div style={{ marginBottom: "16px" }}>
+              <div style={{ fontSize: "14px", color: "#666" }}>
+                Total Customers Restored
+              </div>
+              <div style={{ fontSize: "24px", fontWeight: "bold" }}>
+                {totalCustomersRestored.toLocaleString("en-US")}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "16px" }}>
+              <div style={{ fontSize: "14px", color: "#666" }}>
+                Total Operating Cost
+              </div>
+              <div style={{ fontSize: "22px", fontWeight: "bold" }}>
+                ${totalBudgetUsed.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "20px" }}>
+              <div style={{ fontSize: "14px", color: "#666" }}>
+                Storms Fully Restored
+              </div>
+              <div style={{ fontSize: "24px", fontWeight: "bold" }}>
+                {completedStorms}
+              </div>
+            </div>
+
+            <div
+              style={{
+                borderTop: "1px solid #ddd",
+                paddingTop: "20px",
+              }}
+            >
+              <div style={{ fontSize: "16px", fontWeight: "bold" }}>
+                Final Score
+              </div>
+
+              <div
+                style={{
+                  fontSize: "36px",
+                  fontWeight: "bold",
+                  color: "#16a34a",
+                  marginTop: "6px",
+                }}
+              >
+                {currentScore.toLocaleString("en-US")}
+              </div>
+              {/* Return to the title page */}
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  marginTop: "24px",
+                  padding: "12px",
+                  backgroundColor: "#2563eb",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  fontSize: "16px",
+                  fontWeight: "bold",
+                  cursor: "pointer",
+                }}
+              >
+                Back to Main Menu
+              </button>
+
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
