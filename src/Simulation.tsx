@@ -937,7 +937,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
               </div>
               <button
                 type="button"
-                onClick={() => navigate("/")}
+                onClick={() => window.location.assign("/")}
                 style={{
                   display: "block",
                   width: "100%",
