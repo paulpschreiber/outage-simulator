@@ -14,6 +14,7 @@ import type Scenario from "./classes/Scenario.ts";
 import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
 import { SimulationScoring } from "./simulation/SimulationScoring.ts";
+import { loadLeaderboardEntriesFromDB, submitLeaderboardScore } from "./lib/DatabaseUtil.server.ts";
 
 export default function Simulation(args: {selectedScenario: Scenario}) {
   const navigate = useNavigate();
@@ -51,6 +52,12 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
   const [totalCustomersRestored, setTotalCustomersRestored] = useState(0);
   const gameOver = timePassed >= gameManager.simulationDuration;
+
+  const [leaderboardStatus, setLeaderboardStatus] = useState<
+    "idle" | "checking" | "qualified" | "not-qualified" | "submitting" | "submitted" | "error" >("idle");
+
+  const [playerName, setPlayerName] = useState("");
+  const [leaderboardError, setLeaderboardError] = useState("");
   const assignmentPolicy = new BasicCrewAssignmentPolicy();
   const reassignmentPolicy = new CrewReassignmentPolicy();
 
@@ -234,6 +241,8 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   }, []);
 
   //cancel crew arrivals on simulation end
+
+  //cancel crew arrivals on simulation end
   useEffect(() => {
     if (!gameOver) {
       return;
@@ -245,6 +254,105 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
 
     arrivalTimers.current.clear();
   }, [gameOver]);
+
+
+  // STEP 2C: Check leaderboard qualification when the game finishes
+  useEffect(() => {
+    if (!gameOver) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function checkLeaderboard() {
+      setLeaderboardStatus("checking");
+
+      try {
+        const entries = await loadLeaderboardEntriesFromDB(
+          args.selectedScenario.leaderboardId
+        );
+
+        if (cancelled) {
+          return;
+        }
+
+        const sorted = [...entries].sort(
+          (a, b) => b.score - a.score
+        );
+
+        const qualifies =
+          sorted.length < 5 ||
+          currentScore > sorted[4].score;
+
+        setLeaderboardStatus(
+          qualifies ? "qualified" : "not-qualified"
+        );
+
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+
+        console.error("Leaderboard check failed:", error);
+        setLeaderboardError(
+          "Could not check leaderboard eligibility."
+        );
+        setLeaderboardStatus("error");
+      }
+    }
+
+    void checkLeaderboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [gameOver, currentScore, args.selectedScenario.leaderboardId]);
+
+
+  // Submit a qualifying score to the leaderboard
+  async function handleLeaderboardSubmit() {
+    const name = playerName.trim();
+
+    // Only allow valid submissions from qualifying players
+    if (
+      !gameOver ||
+      leaderboardStatus !== "qualified" ||
+      name.length === 0 ||
+      name.length > 40
+    ) {
+      return;
+    }
+
+    setLeaderboardStatus("submitting");
+    setLeaderboardError("");
+
+    try {
+      const saved = await submitLeaderboardScore(
+        args.selectedScenario.leaderboardId,
+        name,
+        currentScore
+      );
+
+      if (saved) {
+        // Score was successfully added to the top five
+        setLeaderboardStatus("submitted");
+      } else {
+        // The score no longer qualifies
+        setLeaderboardStatus("not-qualified");
+      }
+
+    } catch (error) {
+      console.error("Leaderboard submission failed:", error);
+
+      setLeaderboardError(
+        "Could not submit your score. Please try again."
+      );
+
+      setLeaderboardStatus("qualified");
+    }
+  }
+
+
 
   if (!args.selectedScenario) {
     return <div>No scenario data loaded.</div>;
@@ -730,7 +838,103 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
               >
                 {currentScore.toLocaleString("en-US")}
               </div>
-              {/* Return to the title page */}
+              
+              {/* Leaderboard qualification and submission */}
+              <div style={{ marginTop: "20px" }}>
+
+                {leaderboardStatus === "checking" && (
+                  <p>Checking leaderboard...</p>
+                )}
+
+                {leaderboardStatus === "qualified" && (
+                  <div>
+                    <h3
+                      style={{
+                        fontSize: "18px",
+                        fontWeight: "bold",
+                        color: "#16a34a",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      New Top 5 Score!
+                    </h3>
+
+                    <p style={{ marginBottom: "12px" }}>
+                      Enter your name to join the leaderboard.
+                    </p>
+
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void handleLeaderboardSubmit();
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={playerName}
+                        onChange={(event) => setPlayerName(event.target.value)}
+                        maxLength={40}
+                        placeholder="Enter your name"
+                        required
+                        style={{
+                          width: "100%",
+                          boxSizing: "border-box",
+                          padding: "10px",
+                          border: "1px solid #ccc",
+                          borderRadius: "6px",
+                          marginBottom: "10px",
+                        }}
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={!playerName.trim()}
+                        style={{
+                          width: "100%",
+                          padding: "10px",
+                          backgroundColor: "#16a34a",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "6px",
+                          fontWeight: "bold",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Submit Score
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {leaderboardStatus === "submitting" && (
+                  <p>Submitting your score...</p>
+                )}
+
+                {leaderboardStatus === "submitted" && (
+                  <p style={{ color: "#16a34a", fontWeight: "bold" }}>
+                    Score submitted successfully!
+                  </p>
+                )}
+
+                {leaderboardStatus === "not-qualified" && (
+                  <p style={{ color: "#666" }}>
+                    You did not reach the top five this time.
+                  </p>
+                )}
+
+                {leaderboardStatus === "error" && (
+                  <p style={{ color: "#dc2626" }}>
+                    {leaderboardError}
+                  </p>
+                )}
+
+                {leaderboardError &&
+                  leaderboardStatus === "qualified" && (
+                    <p style={{ color: "#dc2626", marginTop: "8px" }}>
+                      {leaderboardError}
+                    </p>
+                  )}
+              </div>
               <button
                 type="button"
                 onClick={() => navigate("/")}
