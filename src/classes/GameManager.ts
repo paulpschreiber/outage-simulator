@@ -11,6 +11,8 @@ export default class GameManager {
     stormStates: Array<Storm>;
     totalBudgetUsed: number;
     scenarioRunning: boolean;
+    readonly secondsPerSimulatedHour = 30;
+    totalCustomersRestored: number = 0;
     readonly simulationDuration: number = 300;
     private outageDiscovery = new OutageDiscovery();
     private mainStormGenerator = new MainStormGenerator();
@@ -68,6 +70,16 @@ export default class GameManager {
                 0,
                 storm.populationAffected - totalEfficiency
             );
+
+            const customersRestoredThisTick = 
+                storm.populationAffected - remainingPopulation;
+            
+            this.totalCustomersRestored += customersRestoredThisTick;
+
+            for (const crew of workingCrews) {
+                this.totalBudgetUsed +=
+                    crew.cost / this.secondsPerSimulatedHour;
+            }
 
             // Calculate restoration progress using original population
             const percentRestored =

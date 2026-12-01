@@ -43,6 +43,127 @@ export async function loadLeaderboardEntriesFromDB(leaderboardId : number): Prom
     return rows.map(row => new LeaderboardEntry(row.name, row.score));
 }
 
+
+export async function submitLeaderboardScore(
+    leaderboardId: number,
+    playerName: string,
+    score: number
+): Promise<boolean> {
+
+    const name = playerName.trim();
+
+    // Validate the submission
+    if (
+        !Number.isInteger(leaderboardId) ||
+        leaderboardId < 1 ||
+        !Number.isInteger(score) ||
+        score < 100 ||
+        name.length < 1 ||
+        name.length > 40
+    ) {
+        throw new Error("Invalid leaderboard submission.");
+    }
+
+    const conn = await DATABASE.getConnection();
+
+    // Prevent simultaneous submissions from modifying
+    // the same leaderboard at the same time.
+    const lockName = `leaderboard_${leaderboardId}`;
+    let lockAcquired = false;
+
+    try {
+        const lockResult = await conn.query(
+            "SELECT GET_LOCK(?, 10) AS acquired",
+            [lockName]
+        );
+
+        if (Number(lockResult[0]?.acquired) !== 1) {
+            throw new Error("Leaderboard is busy. Please try again.");
+        }
+
+        lockAcquired = true;
+
+        await conn.beginTransaction();
+
+        try {
+            // Get current scores in descending order
+            const existingEntries = await conn.query(
+                `SELECT id, score
+                 FROM leaderboard_entry
+                 WHERE leaderboard_id = ?
+                 ORDER BY score DESC, id ASC`,
+                [leaderboardId]
+            );
+
+            // A full leaderboard requires beating fifth place
+            const qualifies =
+                existingEntries.length < 5 ||
+                score > Number(existingEntries[4].score);
+
+            if (!qualifies) {
+                await conn.rollback();
+                return false;
+            }
+
+            // Save the new entry
+            await conn.query(
+                `INSERT INTO leaderboard_entry
+                 (leaderboard_id, name, score)
+                 VALUES (?, ?, ?)`,
+                [leaderboardId, name, score]
+            );
+
+            // Retrieve the updated rankings
+            const updatedEntries = await conn.query(
+                `SELECT id
+                 FROM leaderboard_entry
+                 WHERE leaderboard_id = ?
+                 ORDER BY score DESC, id ASC`,
+                [leaderboardId]
+            );
+
+            // Remove every entry ranked below fifth place
+            const idsToRemove = updatedEntries
+                .slice(5)
+                .map((entry: { id: number }) => entry.id);
+
+            if (idsToRemove.length > 0) {
+                const placeholders = idsToRemove
+                    .map(() => "?")
+                    .join(", ");
+
+                await conn.query(
+                    `DELETE FROM leaderboard_entry
+                     WHERE id IN (${placeholders})`,
+                    idsToRemove
+                );
+            }
+
+            await conn.commit();
+            return true;
+
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        }
+
+    } finally {
+        if (lockAcquired) {
+            try {
+                await conn.query(
+                    "SELECT RELEASE_LOCK(?)",
+                    [lockName]
+                );
+            } finally {
+                await conn.release();
+            }
+        } else {
+            await conn.release();
+        }
+    }
+}
+
+
 export async function loadAllScenariosFromDB() : Promise<Scenario[]> {
     const queryBuilder = new DBConnection(new MariaDBPoolQueryRunner(DATABASE));
     

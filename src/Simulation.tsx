@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Circle, MapContainer, Popup, TileLayer } from "react-leaflet";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
@@ -12,12 +13,11 @@ import Storm from "./classes/Storm"
 import type Scenario from "./classes/Scenario.ts";
 import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
-import { TIMEOUT } from "dns";
+import { SimulationScoring } from "./simulation/SimulationScoring.ts";
+import { loadLeaderboardEntriesFromDB, submitLeaderboardScore } from "./lib/DatabaseUtil.server.ts";
 
-export default function Simulation(args: {selectedScenario: Scenario,tutorial?:boolean}) {
-  if (!args.tutorial){
-    args.tutorial = false;
-  }
+export default function Simulation(args: {selectedScenario: Scenario}) {
+  const navigate = useNavigate();
   const mapRef = useRef(null);
   const [mapFocus, setMapFocus] = useState<LatLngExpression>([
     44.308127, -84.704229,
@@ -49,9 +49,26 @@ export default function Simulation(args: {selectedScenario: Scenario,tutorial?:b
   const [timePassed, setTimePassed] = useState(0);
   const [timerStarted, setTimerStarted] = useState(false)
   const [gameManager] = useState(() => new Gamemanager());
+  const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
+  const [totalCustomersRestored, setTotalCustomersRestored] = useState(0);
   const gameOver = timePassed >= gameManager.simulationDuration;
+
+  const [leaderboardStatus, setLeaderboardStatus] = useState<
+    "idle" | "checking" | "qualified" | "not-qualified" | "submitting" | "submitted" | "error" >("idle");
+
+  const [playerName, setPlayerName] = useState("");
+  const [leaderboardError, setLeaderboardError] = useState("");
   const assignmentPolicy = new BasicCrewAssignmentPolicy();
   const reassignmentPolicy = new CrewReassignmentPolicy();
+
+  //keep track of players current score
+  const currentScore = SimulationScoring.calculateScore(
+    totalCustomersRestored, totalBudgetUsed
+  )
+
+  const completedStorms = storms.filter(
+    (storm) => storm.populationAffected <= 0).length;
+  
 
 
   const timeRemaining = Math.max(
@@ -195,6 +212,8 @@ export default function Simulation(args: {selectedScenario: Scenario,tutorial?:b
       // Update React state to redraw the interface
       setStorms(gameManager.stormStates);
       setTimePassed(gameManager.timePassed);
+      setTotalBudgetUsed(gameManager.totalBudgetUsed);
+      setTotalCustomersRestored(gameManager.totalCustomersRestored);
 
     }, 1000);
 
@@ -222,6 +241,8 @@ export default function Simulation(args: {selectedScenario: Scenario,tutorial?:b
   }, []);
 
   //cancel crew arrivals on simulation end
+
+  //cancel crew arrivals on simulation end
   useEffect(() => {
     if (!gameOver) {
       return;
@@ -233,6 +254,105 @@ export default function Simulation(args: {selectedScenario: Scenario,tutorial?:b
 
     arrivalTimers.current.clear();
   }, [gameOver]);
+
+
+  // STEP 2C: Check leaderboard qualification when the game finishes
+  useEffect(() => {
+    if (!gameOver) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function checkLeaderboard() {
+      setLeaderboardStatus("checking");
+
+      try {
+        const entries = await loadLeaderboardEntriesFromDB(
+          args.selectedScenario.leaderboardId
+        );
+
+        if (cancelled) {
+          return;
+        }
+
+        const sorted = [...entries].sort(
+          (a, b) => b.score - a.score
+        );
+
+        const qualifies =
+          sorted.length < 5 ||
+          currentScore > sorted[4].score;
+
+        setLeaderboardStatus(
+          qualifies ? "qualified" : "not-qualified"
+        );
+
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+
+        console.error("Leaderboard check failed:", error);
+        setLeaderboardError(
+          "Could not check leaderboard eligibility."
+        );
+        setLeaderboardStatus("error");
+      }
+    }
+
+    void checkLeaderboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [gameOver, currentScore, args.selectedScenario.leaderboardId]);
+
+
+  // Submit a qualifying score to the leaderboard
+  async function handleLeaderboardSubmit() {
+    const name = playerName.trim();
+
+    // Only allow valid submissions from qualifying players
+    if (
+      !gameOver ||
+      leaderboardStatus !== "qualified" ||
+      name.length === 0 ||
+      name.length > 40
+    ) {
+      return;
+    }
+
+    setLeaderboardStatus("submitting");
+    setLeaderboardError("");
+
+    try {
+      const saved = await submitLeaderboardScore(
+        args.selectedScenario.leaderboardId,
+        name,
+        currentScore
+      );
+
+      if (saved) {
+        // Score was successfully added to the top five
+        setLeaderboardStatus("submitted");
+      } else {
+        // The score no longer qualifies
+        setLeaderboardStatus("not-qualified");
+      }
+
+    } catch (error) {
+      console.error("Leaderboard submission failed:", error);
+
+      setLeaderboardError(
+        "Could not submit your score. Please try again."
+      );
+
+      setLeaderboardStatus("qualified");
+    }
+  }
+
+
 
   if (!args.selectedScenario) {
     return <div>No scenario data loaded.</div>;
@@ -390,7 +510,79 @@ export default function Simulation(args: {selectedScenario: Scenario,tutorial?:b
           );
         })}
       </SideBar>
-      <ScoreBox score={10} />
+      <ScoreBox score={currentScore} />
+      
+      <div
+        style={{
+          position: "fixed",
+          bottom: "20px",
+          right: "20px",
+          zIndex: 1000,
+          backgroundColor: "white",
+          color: "black",
+          padding: "14px 20px",
+          border: "1px solid #ccc",
+          borderRadius: "8px",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+          textAlign: "center",
+          minWidth: "200px",
+        }}
+      >
+        {/* Customers restored */}
+        <div
+          style={{
+            fontSize: "14px",
+            fontWeight: "bold",
+            marginBottom: "4px",
+          }}
+        >
+          Total Outages Restored
+        </div>
+
+        <div
+          style={{
+            fontSize: "24px",
+            fontWeight: "bold",
+            color: "#16a34a",
+          }}
+        >
+          {totalCustomersRestored.toLocaleString("en-US")}
+        </div>
+
+        <div
+          style={{
+            height: "1px",
+            backgroundColor: "#ddd",
+            margin: "12px 0",
+          }}
+        />
+
+        {/* Operating cost */}
+        <div
+          style={{
+            fontSize: "13px",
+            fontWeight: "bold",
+            marginBottom: "4px",
+          }}
+        >
+          Total Operating Cost
+        </div>
+
+        <div
+          style={{
+            fontSize: "20px",
+            fontWeight: "bold",
+            color: "#dc2626",
+          }}
+        >
+          ${totalBudgetUsed.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </div>
+      </div>
+
+
 
       <div style= {{
         position: "fixed",
@@ -556,6 +748,217 @@ export default function Simulation(args: {selectedScenario: Scenario,tutorial?:b
           
         </MapContainer>
       </div>
+
+      {/* End-of-game report */}
+      {gameOver && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000000,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "white",
+              color: "black",
+              padding: "30px",
+              borderRadius: "12px",
+              width: "360px",
+              maxWidth: "90vw",
+              textAlign: "center",
+              boxShadow: "0 4px 20px rgba(0, 0, 0, 0.25)",
+            }}
+          >
+            <h2
+              style={{
+                fontSize: "24px",
+                fontWeight: "bold",
+                marginBottom: "8px",
+              }}
+            >
+              Simulation Complete!
+            </h2>
+
+            <p style={{ marginBottom: "24px", color: "#666" }}>
+              Final Storm Restoration Report
+            </p>
+
+            <div style={{ marginBottom: "16px" }}>
+              <div style={{ fontSize: "14px", color: "#666" }}>
+                Total Customers Restored
+              </div>
+              <div style={{ fontSize: "24px", fontWeight: "bold" }}>
+                {totalCustomersRestored.toLocaleString("en-US")}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "16px" }}>
+              <div style={{ fontSize: "14px", color: "#666" }}>
+                Total Operating Cost
+              </div>
+              <div style={{ fontSize: "22px", fontWeight: "bold" }}>
+                ${totalBudgetUsed.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "20px" }}>
+              <div style={{ fontSize: "14px", color: "#666" }}>
+                Storms Fully Restored
+              </div>
+              <div style={{ fontSize: "24px", fontWeight: "bold" }}>
+                {completedStorms}
+              </div>
+            </div>
+
+            <div
+              style={{
+                borderTop: "1px solid #ddd",
+                paddingTop: "20px",
+              }}
+            >
+              <div style={{ fontSize: "16px", fontWeight: "bold" }}>
+                Final Score
+              </div>
+
+              <div
+                style={{
+                  fontSize: "36px",
+                  fontWeight: "bold",
+                  color: "#16a34a",
+                  marginTop: "6px",
+                }}
+              >
+                {currentScore.toLocaleString("en-US")}
+              </div>
+              
+              {/* Leaderboard qualification and submission */}
+              <div style={{ marginTop: "20px" }}>
+
+                {leaderboardStatus === "checking" && (
+                  <p>Checking leaderboard...</p>
+                )}
+
+                {leaderboardStatus === "qualified" && (
+                  <div>
+                    <h3
+                      style={{
+                        fontSize: "18px",
+                        fontWeight: "bold",
+                        color: "#16a34a",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      New Top 5 Score!
+                    </h3>
+
+                    <p style={{ marginBottom: "12px" }}>
+                      Enter your name to join the leaderboard.
+                    </p>
+
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void handleLeaderboardSubmit();
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={playerName}
+                        onChange={(event) => setPlayerName(event.target.value)}
+                        maxLength={40}
+                        placeholder="Enter your name"
+                        required
+                        style={{
+                          width: "100%",
+                          boxSizing: "border-box",
+                          padding: "10px",
+                          border: "1px solid #ccc",
+                          borderRadius: "6px",
+                          marginBottom: "10px",
+                        }}
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={!playerName.trim()}
+                        style={{
+                          width: "100%",
+                          padding: "10px",
+                          backgroundColor: "#16a34a",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "6px",
+                          fontWeight: "bold",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Submit Score
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {leaderboardStatus === "submitting" && (
+                  <p>Submitting your score...</p>
+                )}
+
+                {leaderboardStatus === "submitted" && (
+                  <p style={{ color: "#16a34a", fontWeight: "bold" }}>
+                    Score submitted successfully!
+                  </p>
+                )}
+
+                {leaderboardStatus === "not-qualified" && (
+                  <p style={{ color: "#666" }}>
+                    You did not reach the top five this time.
+                  </p>
+                )}
+
+                {leaderboardStatus === "error" && (
+                  <p style={{ color: "#dc2626" }}>
+                    {leaderboardError}
+                  </p>
+                )}
+
+                {leaderboardError &&
+                  leaderboardStatus === "qualified" && (
+                    <p style={{ color: "#dc2626", marginTop: "8px" }}>
+                      {leaderboardError}
+                    </p>
+                  )}
+              </div>
+              <button
+                type="button"
+                onClick={() => window.location.assign("/")}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  marginTop: "24px",
+                  padding: "12px",
+                  backgroundColor: "#2563eb",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "8px",
+                  fontSize: "16px",
+                  fontWeight: "bold",
+                  cursor: "pointer",
+                }}
+              >
+                Back to Main Menu
+              </button>
+
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
