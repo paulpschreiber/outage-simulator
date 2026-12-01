@@ -25,17 +25,17 @@ describe("travelMsFor", () => {
 describe("positionAlong", () => {
     const path: LatLngTuple[] = [[44, -85], [44, -84], [45, -84]];
 
-    test("returns the endpoints at 0 and 1", () => {
+    test("TC-1: Returns the endpoints at 0 and 1", () => {
         expect(positionAlong(path, 0)).toEqual([44, -85]);
         expect(positionAlong(path, 1)).toEqual([45, -84]);
     });
 
-    test("clamps fractions outside 0..1", () => {
+    test("TC-2: Clamps fractions outside 0-1", () => {
         expect(positionAlong(path, -1)).toEqual([44, -85]);
         expect(positionAlong(path, 2)).toEqual([45, -84]);
     });
 
-    test("moves at constant speed by distance", () => {
+    test("TC-3: Moves at constant speed by distance", () => {
         const total =
             distanceMeters(path[0], path[1]) + distanceMeters(path[1], path[2]);
         const fractionAtCorner = distanceMeters(path[0], path[1]) / total;
@@ -45,7 +45,23 @@ describe("positionAlong", () => {
         expect(corner[1]).toBeCloseTo(-84, 6);
     });
 
-    test("handles a single-point path", () => {
+    test("TC-4: Handles a single-point path", () => {
         expect(positionAlong([[44, -85]], 0.5)).toEqual([44, -85]);
+    });
+
+    test("TC-5: Returns non-endpoints that mix both", () => {
+        // Diagonal segment: latitude and longitude both change
+        const diagonal: LatLngTuple[] = [[44, -85], [45, -84]];
+        const [lat, lng] = positionAlong(diagonal, 0.5);
+
+        // Neither coordinate matches an endpoint
+        expect(lat).toBeGreaterThan(44);
+        expect(lat).toBeLessThan(45);
+        expect(lng).toBeGreaterThan(-85);
+        expect(lng).toBeLessThan(-84);
+
+        // Halfway along a single segment is the midpoint of both coordinates
+        expect(lat).toBeCloseTo(44.5, 6);
+        expect(lng).toBeCloseTo(-84.5, 6);
     });
 });
