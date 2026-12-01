@@ -12,8 +12,12 @@ import Storm from "./classes/Storm"
 import type Scenario from "./classes/Scenario.ts";
 import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
+import { TIMEOUT } from "dns";
 
-export default function Simulation(args: {selectedScenario: Scenario}) {
+export default function Simulation(args: {selectedScenario: Scenario,tutorial?:boolean}) {
+  if (!args.tutorial){
+    args.tutorial = false;
+  }
   const mapRef = useRef(null);
   const [mapFocus, setMapFocus] = useState<LatLngExpression>([
     44.308127, -84.704229,
