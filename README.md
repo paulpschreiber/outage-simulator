@@ -71,3 +71,13 @@ export default defineConfig([
   },
 ])
 ```
+
+## Crew routing (OSRM)
+
+Crews drive along road routes from [leaflet-routing-machine](https://www.liedman.net/leaflet-routing-machine/) using a self-hosted OSRM server. Set its route endpoint in `.env`:
+
+```
+VITE_OSRM_URL=http://localhost:5000/route/v1
+```
+
+Travel time scales with OSRM's estimated driving time: 1 hour of driving takes 30 game seconds, with a minimum of 1 s and a maximum of 60 s (see `src/simulation/RouteMath.ts`). If the variable is unset or OSRM is unreachable, crews fall back to a straight-line path.

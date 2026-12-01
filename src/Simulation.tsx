@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Circle, MapContainer, Popup, TileLayer } from "react-leaflet";
+import { Circle, MapContainer, Polyline, Popup, TileLayer } from "react-leaflet";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
 import { ScoreBox } from "./components/ScoreBox.tsx";
@@ -15,6 +15,16 @@ import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
 import { SimulationScoring } from "./simulation/SimulationScoring.ts";
 import { loadLeaderboardEntriesFromDB, submitLeaderboardScore } from "./lib/DatabaseUtil.server.ts";
+import { fetchRoute, positionAlong, travelMsFor, type LatLngTuple } from "./lib/routing.ts";
+
+// How often traveling crew markers advance along their routes
+const ROUTE_ANIMATION_TICK_MS = 200;
+
+interface RouteAnimation {
+  path: LatLngTuple[];
+  startedAt: number;
+  durationMs: number;
+}
 
 export default function Simulation(args: {selectedScenario: Scenario}) {
   const navigate = useNavigate();
@@ -43,6 +53,15 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const [crews, setCrews] = useState(args.selectedScenario.initialCrews ?? []);
   const [workingCrewNames, setWorkingCrewNames] = useState<string[]>([]);
   const arrivalTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  // Road routes currently being driven, drawn as polylines
+  const [crewRoutes, setCrewRoutes] = useState<Record<string, LatLngTuple[]>>({});
+  // On-screen marker positions for traveling crews (crew.location is the destination)
+  const [displayPositions, setDisplayPositions] = useState<Record<string, LatLngTuple>>({});
+  const displayPosRef = useRef<Record<string, LatLngTuple>>({});
+  const routeAnimations = useRef<Map<string, RouteAnimation>>(new Map());
+  // Latest route request per crew; responses for older requests are ignored
+  const routeRequestIds = useRef<Map<string, number>>(new Map());
+  const gameOverRef = useRef(false);
   const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
   const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
   const [outageNotification, setOutageNotification] = useState<string | null>(null);
@@ -52,6 +71,10 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
   const [totalCustomersRestored, setTotalCustomersRestored] = useState(0);
   const gameOver = timePassed >= gameManager.simulationDuration;
+
+  useEffect(() => {
+    gameOverRef.current = gameOver;
+  }, [gameOver]);
 
   const [leaderboardStatus, setLeaderboardStatus] = useState<
     "idle" | "checking" | "qualified" | "not-qualified" | "submitting" | "submitted" | "error" >("idle");
@@ -82,6 +105,29 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const formattedTime = 
       `${String(minutes).padStart(2, "0")}:` +
       `${String(seconds).padStart(2, "0")}`;
+
+  function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
+    if (!(key in record)) {
+      return record;
+    }
+
+    const copy = { ...record };
+    delete copy[key];
+    return copy;
+  }
+
+  function setDisplayPosition(crewName: string, position: LatLngTuple) {
+    displayPosRef.current = { ...displayPosRef.current, [crewName]: position };
+    setDisplayPositions(displayPosRef.current);
+  }
+
+  // Drop a crew's route line and animated position; the marker falls back to crew.location
+  function clearCrewRoute(crewName: string) {
+    routeAnimations.current.delete(crewName);
+    displayPosRef.current = withoutKey(displayPosRef.current, crewName);
+    setDisplayPositions(displayPosRef.current);
+    setCrewRoutes((previous) => withoutKey(previous, crewName));
+  }
 
   function assignCrewToStorm(crewName: string, stormName: string) {
 
@@ -133,14 +179,22 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       previous.filter((name) => name !== crewName)
     );
 
+    // The route starts wherever the marker currently appears (mid-route on a reassignment)
+    const start: LatLngTuple =
+      displayPosRef.current[crewName] ??
+      [selectedCrew.location.x, selectedCrew.location.y];
+
     // Assign or reassign using the appropriate policy
-    setCrews((previousCrews) =>
-      policy.assignCrew(
-        previousCrews,
-        crewName,
-        selectedStorm
-      )
-    );
+    const updatedCrews = policy.assignCrew(crews, crewName, selectedStorm);
+    const movedCrew = updatedCrews.find((crew) => crew.name === crewName);
+
+    if (!movedCrew || movedCrew.assignedStormName !== stormName) {
+      return;
+    }
+
+    setCrews(updatedCrews);
+
+    const destination: LatLngTuple = [movedCrew.location.x, movedCrew.location.y];
 
     // Start the simulation on the first assignment
     if (!timerStarted) {
@@ -148,20 +202,43 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       setTimerStarted(true);
     }
 
-    // Wait for the crew movement animation to finish
-    const timer = setTimeout(() => {
+    // Stop any previous route and hold the marker in place while routing
+    routeAnimations.current.delete(crewName);
+    setCrewRoutes((previous) => withoutKey(previous, crewName));
+    setDisplayPosition(crewName, start);
 
-      setWorkingCrewNames((previous) =>
-        previous.includes(crewName)
-          ? previous
-          : [...previous, crewName]
-      );
+    const requestId = (routeRequestIds.current.get(crewName) ?? 0) + 1;
+    routeRequestIds.current.set(crewName, requestId);
 
-      arrivalTimers.current.delete(crewName);
+    void fetchRoute(start, destination).then(({ path, durationSec }) => {
+      // Ignore responses for superseded assignments or after the game ends
+      if (routeRequestIds.current.get(crewName) !== requestId || gameOverRef.current) {
+        return;
+      }
 
-    }, 1000);
+      const durationMs = travelMsFor(durationSec);
 
-    arrivalTimers.current.set(crewName, timer);
+      routeAnimations.current.set(crewName, {
+        path,
+        startedAt: performance.now(),
+        durationMs,
+      });
+      setCrewRoutes((previous) => ({ ...previous, [crewName]: path }));
+
+      // Start working once the crew reaches the storm
+      const timer = setTimeout(() => {
+        setWorkingCrewNames((previous) =>
+          previous.includes(crewName)
+            ? previous
+            : [...previous, crewName]
+        );
+
+        arrivalTimers.current.delete(crewName);
+        clearCrewRoute(crewName);
+      }, durationMs);
+
+      arrivalTimers.current.set(crewName, timer);
+    });
 
     // Update the interface
     setAssignmentMessage(
@@ -228,8 +305,34 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
     gameManager,
   ]);
 
+  // Advance traveling crew markers along their road routes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const animations = routeAnimations.current;
+
+      if (animations.size === 0) {
+        return;
+      }
+
+      const now = performance.now();
+      const next = { ...displayPosRef.current };
+
+      animations.forEach((animation, crewName) => {
+        const fraction = (now - animation.startedAt) / animation.durationMs;
+        next[crewName] = positionAlong(animation.path, fraction);
+      });
+
+      displayPosRef.current = next;
+      setDisplayPositions(next);
+    }, ROUTE_ANIMATION_TICK_MS);
+
+    return () => clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     const timers = arrivalTimers.current;
+    const animations = routeAnimations.current;
+    const requestIds = routeRequestIds.current;
 
     return () => {
       timers.forEach((timer) => {
@@ -237,12 +340,12 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       });
 
       timers.clear();
+      animations.clear();
+      requestIds.clear();
     };
   }, []);
 
-  //cancel crew arrivals on simulation end
-
-  //cancel crew arrivals on simulation end
+  //cancel crew arrivals and freeze travel on simulation end
   useEffect(() => {
     if (!gameOver) {
       return;
@@ -253,6 +356,8 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
     });
 
     arrivalTimers.current.clear();
+    routeAnimations.current.clear();
+    routeRequestIds.current.clear();
   }, [gameOver]);
 
 
@@ -668,12 +773,26 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           style={{ height: "100vh", width: "100vw" }}
         >
           <MapFocus pos={mapFocus} />
+          {!gameOver && Object.entries(crewRoutes).map(([crewName, path]) => (
+            <Polyline
+              key={`route-${crewName}`}
+              positions={path}
+              pathOptions={{
+                color: "#2563eb",
+                weight: 4,
+                opacity: 0.7,
+                dashArray: "6 6",
+              }}
+            />
+          ))}
           {crews.map((crew) => {
             return (
               <ReactLeafletDriftMarker
                 key={crew.name}
-                position={[crew.location.x, crew.location.y]}
-                duration={1000}
+                position={
+                  displayPositions[crew.name] ?? [crew.location.x, crew.location.y]
+                }
+                duration={ROUTE_ANIMATION_TICK_MS}
                 eventHandlers= {{
                   click: () => {
                   
