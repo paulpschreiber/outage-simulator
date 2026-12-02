@@ -1,76 +1,15 @@
-# React + TypeScript + Vite
+# Outage Simulator Project
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Basic Setup
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- Run `npm install` inside the project
+- Create `.env` file inside the root folder. The environment variables are:
+  - DB_HOST: IP address of the database
+  - DB_USER: Database username for the app
+  - DB_PASSWORD: Password for the app
+  - DB_NAME: Should be `outage`
+- Run docker compose up and wait for all containers to be healthy
+- Run `npm run dev` to start the web server
 
 ## Crew routing (OSRM)
 
@@ -79,5 +18,7 @@ Crews drive along road routes from [leaflet-routing-machine](https://www.liedman
 ```
 VITE_OSRM_URL=http://localhost:5000/route/v1
 ```
+
+To run OSRM with Docker Compose, download an OpenStreetMap extract from [Geofabrik](https://download.geofabrik.de/) into `osrm-data/` first. The default is [`us-midwest-latest.osm.pbf`](https://download.geofabrik.de/north-america/us-midwest-latest.osm.pbf); to use a different file, set `OSRM_REGION` in `.env` to its name without `.osm.pbf`. Then run `docker compose up -d osrm`. The first start preprocesses the map, which can take a long time and several GB of memory for the Midwest; later starts reuse the processed files.
 
 Travel time scales with OSRM's estimated driving time: 1 hour of driving takes 30 game seconds, with a minimum of 1 s and a maximum of 60 s (see `src/simulation/RouteMath.ts`). If the variable is unset or OSRM is unreachable, crews fall back to a straight-line path.
