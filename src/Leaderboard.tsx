@@ -37,8 +37,12 @@ export default function Leaderboard({ entries }: LeaderboardProps) {
 					<a href="/app" style={styles.button}>
 						Start simulation <span aria-hidden="true">→</span>
 					</a>
+					<a href="/tutorial" style={styles.button}>
+						How To Play <span aria-hidden="true">→</span>
+					</a>
 				</section>
 			</div>
+			
 		</main>
 	);
 }

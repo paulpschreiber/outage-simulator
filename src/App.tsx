@@ -4,8 +4,10 @@ import { loadAllScenariosFromDB, loadLeaderboardEntriesFromDB } from "./lib/Data
 import Leaderboard from "./Leaderboard.tsx";
 import LeaderboardEntry from "./classes/LeaderboardEntry.ts";
 import Simulation from "./Simulation.tsx";
-
+import HowToPlay from "./Tutorial.tsx";
 // Runs on startup, only once
+
+
 const scenarios = await loadAllScenariosFromDB();
 
 const selectedScenario = 
@@ -38,6 +40,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Leaderboard entries={leaderboardEntries} />} />
         <Route path="/app" element={<Simulation selectedScenario={selectedScenario}/>} />
+        <Route path="/tutorial" element={<HowToPlay/>} />
       </Routes>
     </BrowserRouter>
   );
