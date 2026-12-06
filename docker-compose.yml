@@ -24,6 +24,20 @@ services:
         condition: service_healthy
     network_mode: service:db
 
+  web:
+    build:
+      dockerfile: ./outage-simulator.Dockerfile
+    restart: always
+    env_file: ".env"
+    environment:
+      # Reach MariaDB by its service name on the compose network
+      DB_HOST: db
+    ports:
+      - 5173:5173
+    depends_on:
+      db:
+        condition: service_healthy
+
   # One-time preprocessing of the OpenStreetMap extract in ./osrm-data.
   # Skips the work if the processed files already exist.
   osrm-prepare:
