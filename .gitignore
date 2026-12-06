@@ -13,6 +13,9 @@ dist-ssr
 *.local
 .env
 
+# OSRM map data (large, generated)
+osrm-data
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

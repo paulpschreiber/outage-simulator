@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# Outage Simulator Project
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Basic Setup
 
-Currently, two official plugins are available:
+- Run `npm install` inside the project
+- Create a `.env` file in the root folder (see [Environment variables](#environment-variables))
+- Run docker compose up and wait for all containers to be healthy
+- Run `npm run dev` to start the web server
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Environment variables
 
-## React Compiler
+Docker Compose, the database setup script and the app all read these from `.env`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Variable | Required | What it does |
+|---|---|---|
+| `DB_HOST` | Yes | Host name or IP address of the MariaDB server. Use `127.0.0.1` when the database runs from `docker-compose.yml` on the same machine. The port is always `3306`. |
+| `DB_USER` | Yes | Database user the app connects as. Docker Compose creates this user when the database container is first set up. |
+| `DB_PASSWORD` | Yes | Password for `DB_USER`. Docker Compose sets it on the same first setup. |
+| `DB_NAME` | Yes | Name of the database. Should be `outage`: the setup script always creates its tables in `outage`, and the app falls back to `outage` if this is unset. |
+| `VITE_OSRM_URL` | No | Route endpoint of the OSRM server crews use for road routes, e.g. `http://localhost:5000/route/v1`. If unset, crews travel in straight lines. Restart `npm run dev` after changing it. |
+| `OSRM_REGION` | No | Name of the OpenStreetMap extract in `osrm-data/`, without `.osm.pbf`. Defaults to `us-midwest-latest`. Only used by Docker Compose. |
 
-## Expanding the ESLint configuration
+Example:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+DB_HOST=127.0.0.1
+DB_USER=outage_app
+DB_PASSWORD=change-me
+DB_NAME=outage
+VITE_OSRM_URL=http://localhost:5000/route/v1
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The `DB_*` user, password and database name are applied only when the MariaDB container starts with an empty data volume. To change them later, remove the volume (`docker compose down -v`) and start again.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Crew routing (OSRM)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Crews drive along road routes from [leaflet-routing-machine](https://www.liedman.net/leaflet-routing-machine/) using a self-hosted OSRM server. Its endpoint is set by `VITE_OSRM_URL` (see [Environment variables](#environment-variables)).
+
+To run OSRM with Docker Compose, download an OpenStreetMap extract from [Geofabrik](https://download.geofabrik.de/) into `osrm-data/` first. The default is [`us-midwest-latest.osm.pbf`](https://download.geofabrik.de/north-america/us-midwest-latest.osm.pbf); to use a different file, set `OSRM_REGION` in `.env` to its name without `.osm.pbf`. Then run `docker compose up -d osrm`. The first start preprocesses the map, which can take a long time and several GB of memory for the Midwest; later starts reuse the processed files.
+
+Travel time scales with OSRM's estimated driving time: 1 hour of driving takes 30 game seconds, with a minimum of 1 s and a maximum of 60 s (see `src/simulation/RouteMath.ts`). If the variable is unset or OSRM is unreachable, crews fall back to a straight-line path.
