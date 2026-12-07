@@ -11,11 +11,11 @@ describe("Scenario database loading", () => {
         const scenarios = await loadAllScenariosFromDB();
 
         const scenario = scenarios.find(
-            (scenario) => scenario.name === "Test Scenario 1"
+            (scenario) => scenario.name === "Full Class Test Scenario"
         );
 
         if (scenario === undefined) {
-            throw new Error("Test Scenario 1 was not found in the database.");
+            throw new Error("Full Class Test Scenario was not found in the database.");
         }
 
         if (scenario.initialStorms === null) {
@@ -26,10 +26,10 @@ describe("Scenario database loading", () => {
             throw new Error("Scenario loaded with null initialCrews.");
         }
 
-        expect(scenario.name).toBe("Test Scenario 1");
+        expect(scenario.name).toBe("Full Class Test Scenario");
 
         expect(scenario.initialStorms.length).toBe(2);
-        expect(scenario.initialCrews.length).toBe(4);
+        expect(scenario.initialCrews.length).toBe(7);
 
         const Kalamazoostorm = scenario.initialStorms.find(
             (storm) => storm.name === "Kalamazoo Supercell"

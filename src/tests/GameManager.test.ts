@@ -38,10 +38,9 @@ describe ("GameManager", () => {
     test("calcTotalPercent returns the restored percentage for a given storm", () => {
         const manager = new GameManager();
 
-        const storm = new Storm("Test Storm");
-
-        storm.populationAffected = 1000;
-        storm.damage = 0.25; 
+        // Restoration is measured against the storm's initial population
+        const storm = new Storm("Test Storm", 0, 0.25, 1000);
+        storm.populationAffected = 500;
         storm.percentRestored = 0.5;
 
         manager.stormStates = [storm];
@@ -53,13 +52,14 @@ describe ("GameManager", () => {
     test("ScenarioUpdate updates totalPercentRestored", () => {
         const manager = new GameManager();
 
-        const storm = new Storm("Storm");
-        storm.populationAffected = 1000;
-        storm.damage = 0.25;
+        // Zero damage keeps popup outage discovery from randomly adding storms
+        const storm = new Storm("Storm", 0, 0, 1000);
+        storm.populationAffected = 500;
         storm.percentRestored = 0.5;
 
         manager.stormStates = [storm];
 
+        manager.scenarioStart();
         manager.scenarioUpdate([]);
 
         expect(manager.totalPercentRestored).toBe(50.0);
