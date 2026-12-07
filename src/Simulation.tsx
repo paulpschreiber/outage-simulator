@@ -16,6 +16,7 @@ import { SimulationScoring } from "./simulation/SimulationScoring.ts";
 import { loadLeaderboardEntriesFromDB, submitLeaderboardScore } from "./lib/DatabaseUtil.server.ts";
 import { fetchRoute } from "./lib/routing.server.ts";
 import { positionAlong, travelMsFor, type LatLngTuple } from "./lib/routing.ts";
+import { stringDoubleValueSourceType } from "ts-sql-query/utils/symbols";
 
 // How often traveling crew markers advance along their routes
 const ROUTE_ANIMATION_TICK_MS = 200;
@@ -62,6 +63,8 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const routeRequestIds = useRef<Map<string, number>>(new Map());
   const gameOverRef = useRef(false);
   const [selectedCrewName, setSelectedCrewName] = useState<string | null>(null);
+  const crewEntryRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const stormEntryRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const [assignmentMessage, setAssignmentMessage] = useState<string | null>(null);
   const [outageNotification, setOutageNotification] = useState<string | null>(null);
   const [timePassed, setTimePassed] = useState(0);
@@ -70,6 +73,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   const [totalBudgetUsed, setTotalBudgetUsed] = useState(0);
   const [totalCustomersRestored, setTotalCustomersRestored] = useState(0);
   const gameOver = timePassed >= gameManager.simulationDuration;
+
 
   useEffect(() => {
     gameOverRef.current = gameOver;
@@ -482,7 +486,17 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           );
 
           return (
-            <div key={storm.name}>
+            <div 
+              key={storm.name}
+              ref = {(element) => {
+                if (element) {
+                  stormEntryRefs.current.set(storm.name, element);
+                } else {
+                  stormEntryRefs.current.delete(storm.name)
+                }
+              }}
+            
+            >
               <StormEntry
                 storm={storm}
                 entryClicked={setMapFocus}
@@ -536,6 +550,13 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           return (
             <div
               key={crew.name}
+              ref={(element) => {
+                if(element) {
+                  crewEntryRefs.current.set(crew.name, element);
+                } else {
+                  crewEntryRefs.current.delete(crew.name)
+                }
+              }}
               style={{
                 marginBottom: "12px",
                 padding: "8px",
@@ -803,6 +824,11 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
                   
                       setSelectedCrewName(crew.name);
                       setAssignmentMessage(null);
+
+                      crewEntryRefs.current.get(crew.name)?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "nearest"
+                      });
                     
                   }
                 }}
@@ -844,6 +870,15 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
               <Circle
                 key={storm.name}
                 center={[storm.center.x, storm.center.y]}
+                eventHandlers={{ 
+                  click: () => {
+                    
+                    stormEntryRefs.current.get(storm.name)?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "nearest"
+                    });
+                  }
+                }}
                 pathOptions={{
                   color: stormColor,
                   fillColor: stormColor,

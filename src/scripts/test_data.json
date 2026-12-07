@@ -31,7 +31,7 @@
                 "name": "Grand Rapids Crew",
                 "locationX": 42.9634,
                 "locationY": -85.6681,
-                "efficiency": 10.0,
+                "efficiency": 45,
                 "cost": 1000.0,
                 "isAvailable": true
             },
@@ -39,7 +39,7 @@
                 "name": "Lansing Crew",
                 "locationX": 42.7325,
                 "locationY": -84.5555,
-                "efficiency": 11.0,
+                "efficiency": 50,
                 "cost": 1100.0,
                 "isAvailable": true
             },
@@ -47,7 +47,7 @@
                 "name": "Jackson Crew",
                 "locationX": 42.2459,
                 "locationY": -84.4013,
-                "efficiency": 12.0,
+                "efficiency": 50,
                 "cost": 1200.0,
                 "isAvailable": true
             },
@@ -55,7 +55,7 @@
                 "name": "South Bend Crew",
                 "locationX": 41.6764,
                 "locationY": -86.252,
-                "efficiency": 15.0,
+                "efficiency": 65,
                 "cost": 2100.0,
                 "isAvailable": true
             },
@@ -63,7 +63,7 @@
                 "name": "Flint Crew",
                 "locationX": 43.0125,
                 "locationY": -83.6875,
-                "efficiency": 12.0,
+                "efficiency": 50,
                 "cost": 1200.0,
                 "isAvailable": true
             },
@@ -71,16 +71,32 @@
                 "name": "Toledo Crew",
                 "locationX": 41.6528,
                 "locationY": -83.5379,
-                "efficiency": 14.0,
+                "efficiency": 60,
                 "cost": 1900.0,
                 "isAvailable": true
             },
             {
-                "name": "Debug Crew",
-                "locationX": 42.7325,
-                "locationY": -84.5555,
-                "efficiency": 500,
-                "cost": 0,
+                "name": "Traverse City Crew",
+                "locationX": 44.7631,
+                "locationY": -85.6206,
+                "efficiency": 55,
+                "cost": 1500,
+                "isAvailable": true
+            },
+            {
+                "name": "Cadillac Crew",
+                "locationX": 44.2519,
+                "locationY": -85.4012,
+                "efficiency": 50,
+                "cost": 1200,
+                "isAvailable": true
+            },
+            {
+                "name": "Gaylord Crew",
+                "locationX": 45.0275,
+                "locationY": -84.6748,
+                "efficiency": 60,
+                "cost": 1700,
                 "isAvailable": true
             }
         ],
