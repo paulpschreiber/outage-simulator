@@ -248,6 +248,68 @@ The design methods above are mostly not what the game calls. This table shows wh
 
 ---
 
+## Traceability Matrices
+
+These two matrices mirror the ones in *Traceability tables Final.xlsx*.
+
+### Requirements to Use Cases
+
+The spreadsheet's Requirements sheet, with these changes:
+- The labels match this file's requirement wording, including the single-scenario revisions.
+- FR-1E and FR-3C are listed with no marks, because the spreadsheet has no rows for them.
+- The FR-5 and FR-6 rows (in italics) are not in the spreadsheet. They use the traced use cases assigned in this file.
+
+| Requirement | UC1: Load Scenario | UC2: Start Sim | UC3: Assign Crew | UC4: Update Sim | UC5: Calculate Cost | UC6: End Restoration | UC7: Record Leaderboard | UC8: View Leaderboard |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| FR-1A: Run sim | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | |
+| FR-1B: Single scenario | ✓ | | | | | | | |
+| FR-1C: Scenario leaderboard | | | | | | ✓ | ✓ | ✓ |
+| FR-1D: Budget tracking | | | ✓ | ✓ | ✓ | | | |
+| FR-1E: Assign crews | | | | | | | | |
+| FR-2A: Leaderboard data | | | | | | | ✓ | ✓ |
+| FR-2B: Leaderboard entry stats | | | | | | ✓ | ✓ | |
+| FR-2C: Name grabbing | | | | | | ✓ | ✓ | |
+| FR-2D: Leaderboard display | | ✓ | | | | | | ✓ |
+| FR-2E: Scenario database | ✓ | | ✓ | | | | | ✓ |
+| FR-3A: Crew cost and position | | | ✓ | ✓ | ✓ | | | |
+| FR-3B: Storm size and position | | | ✓ | ✓ | ✓ | | | |
+| FR-3C: Budget calculation | | | | | | | | |
+| FR-4A: Tutorial | | ✓ | | | | | | |
+| *FR-5A: Road route request* | | | ✓ | | | | | |
+| *FR-5B: Travel time* | | | ✓ | ✓ | | | | |
+| *FR-5C: Route drawing and animation* | | | | ✓ | | | | |
+| *FR-5D: Work starts on arrival* | | | ✓ | ✓ | | | | |
+| *FR-5E: Reroute on reassignment* | | | ✓ | | | | | |
+| *FR-5F: Straight-line fallback* | | | ✓ | | | | | |
+| *FR-6A: Pop-up outage rolls* | | | | ✓ | | | | |
+| *FR-6B: Pop-up outage size and position* | | | | ✓ | | | | |
+| *FR-6C: Pop-up outage cap* | | | | ✓ | | | | |
+| *FR-6D: Pop-up outage display* | | | | ✓ | | | | |
+| *FR-6E: New main storms* | | | | ✓ | | | | |
+| *FR-6F: Main storm cap* | | | | ✓ | | | | |
+| *FR-6G: No pop-ups from pop-ups* | | | | ✓ | | | | |
+
+### Use Cases to Class Methods
+
+The spreadsheet's Design sheet, unchanged. These are the methods from the class design, not the code. Several of them don't exist in the code or aren't called by the game:
+- `GameManager.LoadScenarioFromDataBase`, `Scenario.AddLeaderboardRecord` and `Scenario.GetStormUsed` don't exist. `Scenario.getStorms()` takes the place of `GetStormUsed`.
+- `Crew.CalcRate`, `Crew.MoveCrew`, `Crew.ChangeAvailability`, `Scenario.SetInitialState`, `Scenario.GetInitialCrews`, `Point.SetX`, `Point.SetY` and `Storm.CalcOutages` exist but aren't called during play.
+
+See [Use Cases in Code](#use-cases-in-code) for where each use case is actually implemented.
+
+| Use Case | GameManager<br>LoadScenarioFromDataBase | GameManager<br>ScenarioStart | GameManager<br>ScenarioUpdate | GameManager<br>ScenarioEnd | GameManager<br>CalcTotalPercent | Scenario<br>AddLeaderboardRecord | Scenario<br>SetInitialState | Scenario<br>GetStormUsed | Scenario<br>GetInitialCrews | Crew<br>CalcRate | Crew<br>MoveCrew | Crew<br>ChangeAvailability | Point<br>SetX | Point<br>SetY | Storm<br>CalcOutages |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| UC1: Load Scenario | ✓ | | | | | | | ✓ | | | | | | | |
+| UC2: Start Sim | | ✓ | | | | | ✓ | | | | | | | ✓ | ✓ |
+| UC3: Assign Crew | | | ✓ | | | | | | ✓ | ✓ | | | ✓ | ✓ | |
+| UC4: Update Sim | | | ✓ | | ✓ | | | | | ✓ | ✓ | ✓ | | | |
+| UC5: Calculate Cost | | | ✓ | | | | | | | ✓ | | | | | |
+| UC6: End Restoration | | | | ✓ | ✓ | ✓ | | | | | | | | | |
+| UC7: Record Leaderboard | | | | | | ✓ | | | | | | | | | |
+| UC8: View Leaderboard | ✓ | | | | | | | | | | | | | | |
+
+---
+
 ## Traceability Notes
 
 These mismatches between the source documents are recorded as they appear and have not been fixed here:
