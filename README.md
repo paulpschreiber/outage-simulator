@@ -1,6 +1,6 @@
 # Outage Simulator Project
 
-Our demo site can be found at http://outage.paulpschreiber.com/
+Our demo site can be found at https://outage.paulpschreiber.com/
 
 ## Basic Setup
 

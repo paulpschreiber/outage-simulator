@@ -6,7 +6,19 @@ This document combines the requirements from three source documents in this fold
 - **TestCases.docx**: class-level requirements and unit test cases
 - **Traceability tables Final.xlsx**: requirement → use case → design method traceability
 
-Requirement text is copied word for word from the sources.
+Requirement text is copied word for word from the sources, except where noted under [Scope Decision: Single Scenario](#scope-decision-single-scenario).
+
+---
+
+## Scope Decision: Single Scenario
+
+The project has been scoped down to **one storm scenario** instead of multiple selectable scenarios. As a result:
+
+- There is no scenario selection step; the simulation always loads the one scenario.
+- There is one leaderboard, belonging to that scenario, instead of one leaderboard per scenario.
+- The scenario database holds the single static scenario.
+
+The affected requirements (FR-1A, FR-1B, FR-1C, FR-2A, FR-2B, FR-2E) and use cases (UC1, UC7, UC8) have been revised below. Each revised requirement keeps its original wording in an *Originally* note.
 
 ---
 
@@ -14,11 +26,14 @@ Requirement text is copied word for word from the sources.
 
 ### FR-1 Features
 
-- **FR-1A:** The system shall allow users to run the simulator that explores predefined storm scenarios with outages across locations in Michigan.
+- **FR-1A:** The system shall allow users to run the simulator that explores a predefined storm scenario with outages across locations in Michigan.
+  - *Originally:* The system shall allow users to run the simulator that explores predefined storm scenarios with outages across locations in Michigan.
   - *Traced use cases:* UC1, UC2, UC3, UC4, UC5, UC6
-- **FR-1B:** The system shall have different selectable storm scenarios based on past storms in history, similar to a difficulty level in a game.
+- **FR-1B:** The system shall have a single storm scenario based on past storms in history.
+  - *Originally:* The system shall have different selectable storm scenarios based on past storms in history, similar to a difficulty level in a game.
   - *Traced use cases:* UC1
-- **FR-1C:** Each scenario shall have its own leaderboard for lowest cost in terms of money spent and fastest complete restoration in a unit of minutes.
+- **FR-1C:** The scenario shall have a leaderboard for lowest cost in terms of money spent and fastest complete restoration in a unit of minutes.
+  - *Originally:* Each scenario shall have its own leaderboard for lowest cost in terms of money spent and fastest complete restoration in a unit of minutes.
   - *Traced use cases:* UC6, UC7, UC8
 - **FR-1D:** During simulation, Users shall keep track of a budget and allocated resources, attempting to minimize costs and time for a complete storm restoration.
   - *Traced use cases:* UC3, UC4, UC5
@@ -27,15 +42,18 @@ Requirement text is copied word for word from the sources.
 
 ### FR-2 Data Handling
 
-- **FR-2A:** The system shall maintain a separate leaderboard for each storm scenario.
+- **FR-2A:** The system shall maintain a single leaderboard for the storm scenario.
+  - *Originally:* The system shall maintain a separate leaderboard for each storm scenario.
   - *Traced use cases:* UC7, UC8
-- **FR-2B:** Each leaderboard entry shall contain total resources used and total restoration time for each scenario along with a corresponding name.
+- **FR-2B:** Each leaderboard entry shall contain total resources used and total restoration time for the scenario along with a corresponding name.
+  - *Originally:* Each leaderboard entry shall contain total resources used and total restoration time for each scenario along with a corresponding name.
   - *Traced use cases:* UC6, UC7
 - **FR-2C:** Upon the end of the simulation, the server shall ask the user for their name, to be recorded and used for a leaderboard entry.
   - *Traced use cases:* UC6, UC7
 - **FR-2D:** Two leaderboards shall be displayed to all users at the beginning of the simulation that ranks users based total resources and total restoration time.
   - *Traced use cases:* UC2, UC8
-- **FR-2E:** The system shall maintain a database of static storm scenarios.
+- **FR-2E:** The system shall maintain a database containing the static storm scenario.
+  - *Originally:* The system shall maintain a database of static storm scenarios.
   - *Traced use cases:* UC1, UC3, UC8
 
 ### FR-3 Calculations
@@ -96,14 +114,14 @@ Requirement text is copied word for word from the sources.
 
 | Use Case | Description | Design Methods |
 |---|---|---|
-| UC1: Load Scenario | Setup chosen scenario: Load scenario from the database, get the scenario's storm data | `GameManager.LoadScenarioFromDataBase()`, `Scenario.GetStormUsed()` |
+| UC1: Load Scenario | Setup the scenario: Load the scenario from the database, get the scenario's storm data | `GameManager.LoadScenarioFromDataBase()`, `Scenario.GetStormUsed()` |
 | UC2: Start Simulation | Initialize values given the scenario, determine the location of crews around the map, and determine the number of outages from the storm | `GameManager.ScenarioStart()`, `Scenario.SetInitialState()`, `Point.SetY()`, `Storm.CalcOutages()` |
 | UC3: Assign Crew | When user chooses to send a crew to storm site, determine cost rate of crew | `GameManager.ScenarioUpdate()`, `Scenario.GetInitialCrews()`, `Crew.CalcRate()`, `Point.SetX()`, `Point.SetY()` |
 | UC4: Update Sim | Update simulation frame by frame, keeping track of restoration %, as well as live updates on crew rate, location, and availability | `GameManager.ScenarioUpdate()`, `GameManager.CalcTotalPercent()`, `Crew.CalcRate()`, `Crew.MoveCrew()`, `Crew.ChangeAvailability()` |
 | UC5: Calculate Cost | During Sim Update, Keep track of all currently-in-use crews and their rate to be recorded for leaderboard | `GameManager.ScenarioUpdate()`, `Crew.CalcRate()` |
 | UC6: End Restoration | Once Restoration is complete (Total percent = 100%), send sim run info (Resources, restoration time, etc) to be recorded in leaderboard | `GameManager.ScenarioEnd()`, `GameManager.CalcTotalPercent()`, `Scenario.AddLeaderboardRecord()` |
-| UC7: Record Leaderboard | Upon simulation end, take returned sim run info, and send it to the leaderboard database for that specific Scenario | `Scenario.AddLeaderboardRecord()` |
-| UC8: View Leaderboard | Retrieve selected Scenario's leaderboard and display to user (title screen) | `GameManager.LoadScenarioFromDataBase()` |
+| UC7: Record Leaderboard | Upon simulation end, take returned sim run info, and send it to the scenario's leaderboard database | `Scenario.AddLeaderboardRecord()` |
+| UC8: View Leaderboard | Retrieve the scenario's leaderboard and display to user (title screen) | `GameManager.LoadScenarioFromDataBase()` |
 
 ### Design Principles (SOLID)
 
@@ -249,7 +267,7 @@ Requirement text is copied word for word from the sources.
 
 ### Scenario
 
-*A helper class that interfaces with the database data which contains leaderboard entries and the initial state of the storm and crews for a selected scenario.*
+*A helper class that interfaces with the database data which contains leaderboard entries and the initial state of the storm and crews for the scenario.*
 
 **Attributes**
 - leaderboardRecords : LeaderboardEntry[]
@@ -315,6 +333,7 @@ Requirement text is copied word for word from the sources.
 
 These mismatches between the source documents are recorded as they appear and have not been fixed here:
 
+- **Single scenario:** The source documents still describe multiple selectable scenarios, each with its own leaderboard. This file has been revised to the single-scenario scope (see [Scope Decision](#scope-decision-single-scenario)); the source documents have not.
 - **FR-3 labels:** The traceability spreadsheet labels FR-3A "Crew Cost tracking" and FR-3B "Crew cost Calculation". The Final Report defines FR-3B as tracking the storm's size and position, and FR-3C as the cost calculation.
 - **Untraced requirements:** FR-1E and FR-3C have no row in the traceability matrix.
 - **GameManager:** TestCases.docx adds a `totalBudgetUsed` attribute that is not in the Final Report's class design.
