@@ -7,6 +7,7 @@ export interface StormDefinition {
     populationAffected: number;
 }
 
+// FR-6E: predefined Michigan storms that can spawn during play
 export const stormPool: StormDefinition[] = [
     {
         name: "Detroit Supercell",

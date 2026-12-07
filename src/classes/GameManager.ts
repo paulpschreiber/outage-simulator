@@ -92,13 +92,14 @@ export default class GameManager {
                 }
             );
         });
-        //check for popup outages
+        // FR-6A: check for popup outages
         const newOutages = this.outageDiscovery.discoverOutages(this.stormStates);
         //add popups as new storm objects
         if (newOutages.length > 0) {
             this.stormStates = [...this.stormStates, ...newOutages];
         }
 
+        // FR-6E: spawn new main storms
         const newMainStorms = 
         this.mainStormGenerator.generateStorms(
             this.stormStates

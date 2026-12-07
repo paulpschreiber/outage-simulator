@@ -27,6 +27,7 @@ if (!osrmUrl) {
     console.warn("OSRM_URL is not set; crews will travel in straight lines.");
 }
 
+// FR-5F: straight-line route at fallback speed when OSRM is unavailable
 function straightLineRoute(from: LatLngTuple, to: LatLngTuple): CrewRoute {
     return {
         path: [from, to],
@@ -34,6 +35,7 @@ function straightLineRoute(from: LatLngTuple, to: LatLngTuple): CrewRoute {
     };
 }
 
+// FR-5A: reject invalid coordinates sent to the route server action
 function isLatLng(value: unknown): value is LatLngTuple {
     return (
         Array.isArray(value) &&
@@ -44,7 +46,7 @@ function isLatLng(value: unknown): value is LatLngTuple {
     );
 }
 
-// Road route between two [lat, lng] points. Runs on the server as a server
+// FR-5A: Road route between two [lat, lng] points. Runs on the server as a server
 // action. Never rejects for valid input: falls back to a straight line if
 // OSRM is unavailable or finds no route.
 export async function fetchRoute(from: LatLngTuple, to: LatLngTuple): Promise<CrewRoute> {
@@ -52,6 +54,7 @@ export async function fetchRoute(from: LatLngTuple, to: LatLngTuple): Promise<Cr
         throw new Error("Invalid route coordinates.");
     }
 
+    // FR-5F: no OSRM server configured
     if (!osrmUrl) {
         return straightLineRoute(from, to);
     }
@@ -79,6 +82,7 @@ export async function fetchRoute(from: LatLngTuple, to: LatLngTuple): Promise<Cr
             durationSec: route.duration,
         };
     } catch (error) {
+        // FR-5F: OSRM unreachable or found no route
         console.warn("Routing failed; using straight line.", error);
         return straightLineRoute(from, to);
     }

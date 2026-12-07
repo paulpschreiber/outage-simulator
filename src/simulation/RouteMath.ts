@@ -1,12 +1,12 @@
 export type LatLngTuple = [number, number];
 
-// Matches GameManager.secondsPerSimulatedHour: one hour of real driving
+// FR-5B: Matches GameManager.secondsPerSimulatedHour: one hour of real driving
 // takes this many game seconds.
 export const GAME_SECONDS_PER_DRIVING_HOUR = 30;
 export const MIN_TRAVEL_MS = 1000;
 export const MAX_TRAVEL_MS = 60000;
 
-// Speed used to estimate travel time when no road route is available
+// FR-5F: Speed used to estimate travel time when no road route is available (60 km/h)
 export const FALLBACK_SPEED_METERS_PER_SECOND = 60000 / 3600;
 
 const EARTH_RADIUS_METERS = 6371000;
@@ -23,14 +23,14 @@ export function distanceMeters(a: LatLngTuple, b: LatLngTuple): number {
     return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(h));
 }
 
-// Convert a real driving duration (seconds) to animation time (milliseconds)
+// FR-5B: Convert a real driving duration (seconds) to animation time (milliseconds)
 export function travelMsFor(durationSec: number): number {
     const ms = (durationSec / 3600) * GAME_SECONDS_PER_DRIVING_HOUR * 1000;
 
     return Math.min(MAX_TRAVEL_MS, Math.max(MIN_TRAVEL_MS, ms));
 }
 
-// Point at the given fraction (0..1) of the path's total length
+// FR-5C: Point at the given fraction (0..1) of the path's total length
 export function positionAlong(path: LatLngTuple[], fraction: number): LatLngTuple {
     if (path.length === 0) {
         throw new Error("positionAlong requires a non-empty path");

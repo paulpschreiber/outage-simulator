@@ -178,7 +178,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       previous.filter((name) => name !== crewName)
     );
 
-    // The route starts wherever the marker currently appears (mid-route on a reassignment)
+    // FR-5E: The route starts wherever the marker currently appears (mid-route on a reassignment)
     const start: LatLngTuple =
       displayPosRef.current[crewName] ??
       [selectedCrew.location.x, selectedCrew.location.y];
@@ -201,7 +201,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       setTimerStarted(true);
     }
 
-    // Stop any previous route and hold the marker in place while routing
+    // FR-5E: Stop any previous route and hold the marker in place while routing
     routeAnimations.current.delete(crewName);
     setCrewRoutes((previous) => withoutKey(previous, crewName));
     setDisplayPosition(crewName, start);
@@ -209,8 +209,9 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
     const requestId = (routeRequestIds.current.get(crewName) ?? 0) + 1;
     routeRequestIds.current.set(crewName, requestId);
 
+    // FR-5A: request a road route to the storm site from the server
     void fetchRoute(start, destination).then(({ path, durationSec }) => {
-      // Ignore responses for superseded assignments or after the game ends
+      // FR-5E: Ignore responses for superseded assignments or after the game ends
       if (routeRequestIds.current.get(crewName) !== requestId || gameOverRef.current) {
         return;
       }
@@ -224,7 +225,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
       });
       setCrewRoutes((previous) => ({ ...previous, [crewName]: path }));
 
-      // Start working once the crew reaches the storm
+      // FR-5D: Start working once the crew reaches the storm
       const timer = setTimeout(() => {
         setWorkingCrewNames((previous) =>
           previous.includes(crewName)
@@ -273,7 +274,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           !previousStormNames.has(storm.name)
       );
 
-      //create notification for popup storms
+      // FR-6D: create notification for popup storms
       if (newOutages.length > 0){
         const names = newOutages.map((outage) => outage.name);
 
@@ -304,7 +305,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
     gameManager,
   ]);
 
-  // Advance traveling crew markers along their road routes
+  // FR-5C: Advance traveling crew markers along their road routes
   useEffect(() => {
     const interval = setInterval(() => {
       const animations = routeAnimations.current;
@@ -466,6 +467,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
     
     <div className="flex relative">
       <SideBar title="Storms">
+        {/* FR-6D: hide restored popup outages from the sidebar */}
         {storms.filter(storm => !storm.isPopupOutage || storm.populationAffected > 0)
           .slice().reverse().map((storm) => {
           const workingCrews = crews.filter(
@@ -486,6 +488,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
                 entryClicked={setMapFocus}
               />
 
+              {/* FR-6D: label popup outages in the sidebar */}
               {storm.isPopupOutage && (
                 <div 
                   style = {{
@@ -586,6 +589,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
                         Select storm
                       </option>
 
+                      {/* FR-6D: list popup outages in their own group */}
                       {[
                         { label: "Main Storms", isPopup: false },
                         { label: "Popup Outages", isPopup: true }
@@ -710,6 +714,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           <div> {assignmentMessage}</div>
         )}
 
+        {/* FR-6D: alert the player to new popup outages */}
         {outageNotification !== null && (
           <div 
             role = "alert"
@@ -772,6 +777,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
           style={{ height: "100vh", width: "100vw" }}
         >
           <MapFocus pos={mapFocus} />
+          {/* FR-5C: draw each traveling crew's road route */}
           {!gameOver && Object.entries(crewRoutes).map(([crewName, path]) => (
             <Polyline
               key={`route-${crewName}`}
@@ -828,6 +834,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
             const red = Math.round(255 * (1 - restored));
             const green = Math.round(255 * restored);
 
+            // FR-6D: popup outages are drawn as dashed amber circles
             const stormColor = 
             storm.isPopupOutage && restored < 1
             ? "#f59e0b"

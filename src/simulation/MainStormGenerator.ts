@@ -5,15 +5,16 @@ import { stormPool } from "./StormPool";
 
 export class MainStormGenerator {
 
+    // FR-6F: at most 4 unrestored main storms at once
     private readonly maxActiveStorms = 4;
 
-    // Keeps track of storms that already reached 75%
+    // FR-6E: Keeps track of storms that already reached 75%
     private triggeredStorms = new Set<string>();
 
-    // Stores spawn requests when four storms are already active
+    // FR-6F: Stores spawn requests when four storms are already active
     private pendingSpawns = 0;
 
-    // Prevents repeating storm templates until the pool is exhausted
+    // FR-6E: Prevents repeating storm templates until the pool is exhausted
     private usedTemplates = new Set<string>();
 
     generateStorms(storms: Storm[]): Storm[] {
@@ -21,12 +22,12 @@ export class MainStormGenerator {
         // Check every existing main storm for 75% restoration
         for (const storm of storms) {
 
-            // Popup outages cannot generate main storms
+            // FR-6G: Popup outages cannot generate main storms
             if (storm.isPopupOutage) {
                 continue;
             }
 
-            // Only trigger once per main storm
+            // FR-6E: Only trigger once per main storm, at 75% restored
             if (
                 storm.percentRestored >= 0.75 &&
                 !this.triggeredStorms.has(storm.name)
@@ -45,7 +46,7 @@ export class MainStormGenerator {
 
         const newStorms: Storm[] = [];
 
-        // Process queued spawns whenever capacity is available
+        // FR-6F: Process queued spawns whenever capacity is available
         while (
             this.pendingSpawns > 0 &&
             activeMainStorms < this.maxActiveStorms &&
@@ -62,6 +63,7 @@ export class MainStormGenerator {
         return newStorms;
     }
 
+    // FR-6E: create a new main storm from the predefined pool
     private createRandomStorm(): Storm {
 
         // Select from storms not yet used this game

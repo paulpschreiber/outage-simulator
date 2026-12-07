@@ -2,8 +2,9 @@ import Storm from "../classes/Storm"
 import Point from "../classes/Point"
 
 export class OutageDiscovery {
-    //roll on 25%, 50%, and 75% of storm restoration
+    // FR-6A: roll on 25%, 50%, and 75% of storm restoration
     private readonly milestones = [0.25, 0.50, 0.75];
+    // FR-6C: at most 4 unrestored popup outages at once
     private readonly maxActivePopupOutages = 4;
 
     //keep track of rolls
@@ -20,7 +21,7 @@ export class OutageDiscovery {
         ).length;
 
         for (const storm of storms) {
-            //only allow main storms to create popup outages
+            // FR-6G: only allow main storms to create popup outages
             if (storm.isPopupOutage) {
                 continue;
             }
@@ -43,12 +44,14 @@ export class OutageDiscovery {
                     continue;
                 }
 
+                // FR-6C: stop rolling once the popup cap is reached
                 if (activePopupOutages >= this.maxActivePopupOutages) {
                     break;
                 }
 
                 checked.add(milestone);
 
+                // FR-6A: chance of a popup equals the storm's damage
                 const probability = Math.max(0, Math.min(1, storm.damage > 1 ? storm.damage / 100 : storm.damage));
                 if (Math.random() < probability) {
                     discoveredOutages.push(
@@ -60,6 +63,7 @@ export class OutageDiscovery {
         }
         return discoveredOutages;
     }
+    // FR-6B: size and place a popup outage relative to its parent storm
     private generateOutage(parent: Storm): Storm {
         this.outageCounter++;
 
