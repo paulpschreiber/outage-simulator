@@ -13,7 +13,7 @@ services:
       test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -u root -p$${MARIADB_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 10s
-      retires: 3
+      retries: 3
       start_period: 30s
 
 
