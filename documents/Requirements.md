@@ -211,14 +211,14 @@ The affected requirements (NF-1A, NF-1C) have been revised below. Each keeps its
 
 | Use Case | Description | Design Methods |
 |---|---|---|
-| UC1: Load Scenario | Setup the scenario: Load the scenario from the database, get the scenario's storm data | `GameManager.LoadScenarioFromDataBase()`, `Scenario.GetStormUsed()` |
+| UC1: Load Scenario | Setup the scenario: Load the scenario from the database, get the scenario's storm data | `loadAllScenariosFromDB()` |
 | UC2: Start Simulation | Initialize values given the scenario, determine the location of crews around the map, and determine the number of outages from the storm | `GameManager.ScenarioStart()`, `Scenario.SetInitialState()`, `Point.SetY()`, `Storm.CalcOutages()` |
 | UC3: Assign Crew | When user chooses to send a crew to storm site, determine cost rate of crew | `GameManager.ScenarioUpdate()`, `Scenario.GetInitialCrews()`, `Crew.CalcRate()`, `Point.SetX()`, `Point.SetY()` |
 | UC4: Update Sim | Update simulation frame by frame, keeping track of restoration %, as well as live updates on crew rate, location, and availability | `GameManager.ScenarioUpdate()`, `GameManager.CalcTotalPercent()`, `Crew.CalcRate()`, `Crew.MoveCrew()`, `Crew.ChangeAvailability()` |
 | UC5: Calculate Cost | During Sim Update, Keep track of all currently-in-use crews and their rate to be recorded for leaderboard | `GameManager.ScenarioUpdate()`, `Crew.CalcRate()` |
-| UC6: End Restoration | Once Restoration is complete (Total percent = 100%), send sim run info (Resources, restoration time, etc) to be recorded in leaderboard | `GameManager.ScenarioEnd()`, `GameManager.CalcTotalPercent()`, `Scenario.AddLeaderboardRecord()` |
-| UC7: Record Leaderboard | Upon simulation end, take returned sim run info, and send it to the scenario's leaderboard database | `Scenario.AddLeaderboardRecord()` |
-| UC8: View Leaderboard | Retrieve the scenario's leaderboard and display to user (title screen) | `GameManager.LoadScenarioFromDataBase()` |
+| UC6: End Restoration | Once Restoration is complete (Total percent = 100%), send sim run info (Resources, restoration time, etc) to be recorded in leaderboard | `GameManager.ScenarioEnd()`, `GameManager.CalcTotalPercent()`, `submitLeaderboardScore()` |
+| UC7: Record Leaderboard | Upon simulation end, take returned sim run info, and send it to the scenario's leaderboard database | `submitLeaderboardScore()` |
+| UC8: View Leaderboard | Retrieve the scenario's leaderboard and display to user (title screen) | `loadAllScenariosFromDB()` |
 
 ### Use Cases in Code
 
@@ -226,13 +226,13 @@ The design methods above are mostly not what the game calls. This table shows wh
 
 | Use Case | In Code | Differences |
 |---|---|---|
-| UC1: Load Scenario | [App.tsx:11-15](../src/App.tsx#L11-L15), [DatabaseUtil.server.ts:167-205](../src/lib/DatabaseUtil.server.ts#L167-L205) | `GameManager.loadScenarioFromDataBase` doesn't exist. [ScenarioRepo.ts:14](../src/lib/ScenarioRepo.ts#L14) `loadScenarioByID` exists but is unused. |
+| UC1: Load Scenario | [App.tsx:11-15](../src/App.tsx#L11-L15), [DatabaseUtil.server.ts:167-205](../src/lib/DatabaseUtil.server.ts#L167-L205) | [ScenarioRepo.ts:14](../src/lib/ScenarioRepo.ts#L14) `loadScenarioByID` exists but is unused. |
 | UC2: Start Simulation | [Simulation.tsx:40-52](../src/Simulation.tsx#L40-L52) (initial storms and crews), [Simulation.tsx:199-200](../src/Simulation.tsx#L199-L200) | Starts on the first crew assignment. The saved initial state is never loaded. |
 | UC3: Assign Crew | [Simulation.tsx:131](../src/Simulation.tsx#L131), [Simulation.tsx:213](../src/Simulation.tsx#L213) (road route, [FR-5A](#fr-5-crew-routing)), [Simulation.tsx:228-240](../src/Simulation.tsx#L228-L240) (arrival, [FR-5D](#fr-5-crew-routing)), [BasicCrewAssignment.ts:7](../src/simulation/BasicCrewAssignment.ts#L7), [CrewReassignment.ts:8](../src/simulation/CrewReassignment.ts#L8) | Crews drive to the storm along a road route before they start work (FR-5). |
 | UC4: Update Sim | [Simulation.tsx:259-295](../src/Simulation.tsx#L259-L295), [GameManager.ts:37-122](../src/classes/GameManager.ts#L37-L122), [OutageDiscovery.ts:14](../src/simulation/OutageDiscovery.ts#L14), [MainStormGenerator.ts:20](../src/simulation/MainStormGenerator.ts#L20) | Also adds pop-up outages and new storms ([FR-6](#fr-6-pop-up-outages-and-new-storms)) and animates travelling crews (FR-5C). |
 | UC5: Calculate Cost | [GameManager.ts:74-77](../src/classes/GameManager.ts#L74-L77) | Doesn't use `Crew.calcRate`. |
 | UC6: End Restoration | [GameManager.ts:119-121](../src/classes/GameManager.ts#L119-L121), [Simulation.tsx:909-964](../src/Simulation.tsx#L909-L964) (results screen) | Ends after 300 s, not at 100% restoration. |
-| UC7: Record Leaderboard | [Simulation.tsx:417-458](../src/Simulation.tsx#L417-L458), [DatabaseUtil.server.ts:47-164](../src/lib/DatabaseUtil.server.ts#L47-L164) | Keeps only the top 5. `Scenario.addLeaderboardRecord` doesn't exist. |
+| UC7: Record Leaderboard | [Simulation.tsx:417-458](../src/Simulation.tsx#L417-L458), [DatabaseUtil.server.ts:47-164](../src/lib/DatabaseUtil.server.ts#L47-L164) | Keeps only the top 5. |
 | UC8: View Leaderboard | [App.tsx:20-22](../src/App.tsx#L20-L22), [Leaderboard.tsx:8-28](../src/Leaderboard.tsx#L8-L28) | |
 
 ### Design Principles (SOLID)
@@ -293,19 +293,21 @@ The spreadsheet's Requirements sheet, with these changes:
 
 ### Use Cases to Class Methods
 
-The spreadsheet's Design sheet, unchanged. These are the methods from the class design, not the code. Several of them don't exist in the code or aren't called by the game:
-- `GameManager.LoadScenarioFromDataBase`, `Scenario.AddLeaderboardRecord` and `Scenario.GetStormUsed` don't exist. `Scenario.getStorms()` takes the place of `GetStormUsed`.
-- `Crew.CalcRate`, `Crew.MoveCrew`, `Crew.ChangeAvailability`, `Scenario.SetInitialState`, `Scenario.GetInitialCrews`, `Point.SetX`, `Point.SetY` and `Storm.CalcOutages` exist but aren't called during play.
+The spreadsheet's Design sheet, with the design methods that were never implemented removed. Two methods were replaced by server functions in DatabaseUtil.server.ts that do the same job:
+- Scenario loading is replaced by `loadAllScenariosFromDB` ([DatabaseUtil.server.ts:167-205](../src/lib/DatabaseUtil.server.ts#L167-L205)).
+- `addLeaderboardRecord` is replaced by `submitLeaderboardScore` ([DatabaseUtil.server.ts:47-164](../src/lib/DatabaseUtil.server.ts#L47-L164)).
+
+`Crew.CalcRate`, `Crew.MoveCrew`, `Crew.ChangeAvailability`, `Scenario.SetInitialState`, `Scenario.GetInitialCrews`, `Point.SetX`, `Point.SetY` and `Storm.CalcOutages` exist but aren't called during play.
 
 See [Use Cases in Code](#use-cases-in-code) for where each use case is actually implemented.
 
-| Use Case | GameManager<br>LoadScenarioFromDataBase | GameManager<br>ScenarioStart | GameManager<br>ScenarioUpdate | GameManager<br>ScenarioEnd | GameManager<br>CalcTotalPercent | Scenario<br>AddLeaderboardRecord | Scenario<br>SetInitialState | Scenario<br>GetStormUsed | Scenario<br>GetInitialCrews | Crew<br>CalcRate | Crew<br>MoveCrew | Crew<br>ChangeAvailability | Point<br>SetX | Point<br>SetY | Storm<br>CalcOutages |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| UC1: Load Scenario | ✓ | | | | | | | ✓ | | | | | | | |
-| UC2: Start Sim | | ✓ | | | | | ✓ | | | | | | | ✓ | ✓ |
-| UC3: Assign Crew | | | ✓ | | | | | | ✓ | ✓ | | | ✓ | ✓ | |
-| UC4: Update Sim | | | ✓ | | ✓ | | | | | ✓ | ✓ | ✓ | | | |
-| UC5: Calculate Cost | | | ✓ | | | | | | | ✓ | | | | | |
-| UC6: End Restoration | | | | ✓ | ✓ | ✓ | | | | | | | | | |
-| UC7: Record Leaderboard | | | | | | ✓ | | | | | | | | | |
-| UC8: View Leaderboard | ✓ | | | | | | | | | | | | | | |
+| Use Case | DatabaseUtil.server<br>loadAllScenariosFromDB | DatabaseUtil.server<br>submitLeaderboardScore | GameManager<br>ScenarioStart | GameManager<br>ScenarioUpdate | GameManager<br>ScenarioEnd | GameManager<br>CalcTotalPercent | Scenario<br>SetInitialState | Scenario<br>GetInitialCrews | Crew<br>CalcRate | Crew<br>MoveCrew | Crew<br>ChangeAvailability | Point<br>SetX | Point<br>SetY | Storm<br>CalcOutages |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| UC1: Load Scenario | ✓ | | | | | | | | | | | | | |
+| UC2: Start Sim | | | ✓ | | | | ✓ | | | | | | ✓ | ✓ |
+| UC3: Assign Crew | | | | ✓ | | | | ✓ | ✓ | | | ✓ | ✓ | |
+| UC4: Update Sim | | | | ✓ | | ✓ | | | ✓ | ✓ | ✓ | | | |
+| UC5: Calculate Cost | | | | ✓ | | | | | ✓ | | | | | |
+| UC6: End Restoration | | ✓ | | | ✓ | ✓ | | | | | | | | |
+| UC7: Record Leaderboard | | ✓ | | | | | | | | | | | | |
+| UC8: View Leaderboard | ✓ | | | | | | | | | | | | | |
