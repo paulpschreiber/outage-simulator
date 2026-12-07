@@ -2,6 +2,16 @@
 
 Our demo site can be found at https://outage.paulpschreiber.com/
 
+## Requirements
+
+[documents/Requirements.md](documents/Requirements.md) lists the project's requirements. It covers:
+
+- functional and non-functional requirements, restraints and use cases
+- the class designs and their test cases
+- the decisions to use one storm scenario and the current architecture (Vite server actions, React, Docker Compose)
+
+Each requirement links to the lines of code that implement it, with notes where the code differs. Requirement IDs also appear in code comments, such as `// FR-5A:`, so you can search the code for a requirement's ID to find where it's implemented.
+
 ## Basic Setup
 
 - Run `npm install` inside the project
