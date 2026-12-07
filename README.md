@@ -1,5 +1,7 @@
 # Outage Simulator Project
 
+Our demo site can be found at http://outage.paulpschreiber.com/
+
 ## Basic Setup
 
 - Run `npm install` inside the project
