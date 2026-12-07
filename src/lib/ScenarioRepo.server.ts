@@ -1,15 +1,15 @@
-import { DBConnection, DATABASE } from "./DatabaseUtil.server";
+import { DBConnection, DATABASE } from "./DatabaseUtil.server.ts";
 import { MariaDBPoolQueryRunner } from "ts-sql-query/queryRunners/MariaDBPoolQueryRunner.js";
 
-import Scenario from "../classes/Scenario";
-import Crew from "../classes/Crew";
-import Storm from "../classes/Storm";
-import Point from "../classes/Point";
+import Scenario from "../classes/Scenario.ts";
+import Crew from "../classes/Crew.ts";
+import Storm from "../classes/Storm.ts";
+import Point from "../classes/Point.ts";
 
-import { tScenario } from "../schemas/tScenario";
-import { tCrew } from "../schemas/tCrew";
-import { tStorm } from "../schemas/tStorm";
-import { tScenarioInitialState } from "../schemas/tScenarioInitialState";
+import { tScenario } from "../schemas/tScenario.ts";
+import { tCrew } from "../schemas/tCrew.ts";
+import { tStorm } from "../schemas/tStorm.ts";
+import { tScenarioInitialState } from "../schemas/tScenarioInitialState.ts";
 
 export async function loadScenarioByID(id: number): Promise<Scenario | null> {
     // Server action: the browser can call this, so reject anything that isn't a valid ID
@@ -117,6 +117,40 @@ export async function loadScenarioByID(id: number): Promise<Scenario | null> {
             totalPercentRestored: stateRow.totalPercentRestored,
             totalBudgetUsed: stateRow.totalBudgetUsed,
         };
+    }
+
+    return scenario;
+}
+
+// FR-1B: the scenario played when SCENARIO_NAME is not set
+export const DEFAULT_SCENARIO_NAME = "Full Class Test Scenario";
+
+// FR-1B: load the one scenario chosen by the SCENARIO_NAME environment variable.
+// It is read on the server for each call, so changing .env and restarting the server is enough.
+export async function loadSelectedScenario(): Promise<Scenario> {
+    const scenarioName = process.env.SCENARIO_NAME?.trim() || DEFAULT_SCENARIO_NAME;
+
+    const queryBuilder = new DBConnection(
+        new MariaDBPoolQueryRunner(DATABASE)
+    );
+
+    const scenarioRow = await queryBuilder
+        .selectFrom(tScenario)
+        .where(tScenario.name.equals(scenarioName))
+        .select({ id: tScenario.id })
+        .executeSelectNoneOrOne();
+
+    const scenario = scenarioRow === null ? null : await loadScenarioByID(scenarioRow.id);
+
+    if (scenario === null) {
+        const available = await queryBuilder
+            .selectFrom(tScenario)
+            .select({ name: tScenario.name })
+            .executeSelectMany();
+
+        throw new Error(
+            `Scenario "${scenarioName}" was not found. Available scenarios: ${available.map((row) => row.name).join(", ")}`
+        );
     }
 
     return scenario;

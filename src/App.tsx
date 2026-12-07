@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./App.css";
-import { loadAllScenariosFromDB, loadLeaderboardEntriesFromDB } from "./lib/DatabaseUtil.server.ts";
+import { loadLeaderboardEntriesFromDB } from "./lib/DatabaseUtil.server.ts";
+import { loadSelectedScenario } from "./lib/ScenarioRepo.server.ts";
 import Leaderboard from "./Leaderboard.tsx";
 import LeaderboardEntry from "./classes/LeaderboardEntry.ts";
 import Simulation from "./Simulation.tsx";
@@ -8,12 +9,8 @@ import HowToPlay from "./Tutorial.tsx";
 // Runs on startup, only once
 
 
-const scenarios = await loadAllScenariosFromDB();
-
-const selectedScenario = 
-  scenarios.find((scenario) => scenario.name == "Full Class Test Scenario") ??
-  scenarios[0];
-console.log("All scenarios:", scenarios);
+// FR-1B: the server picks the scenario named by SCENARIO_NAME in .env
+const selectedScenario = await loadSelectedScenario();
 console.log("Selected scenario:", selectedScenario);
 
 // Server actions return plain JSON, so rebuild the class instances on the client.
@@ -23,12 +20,12 @@ const leaderboardEntries = (await loadLeaderboardEntriesFromDB(selectedScenario.
 
 console.log(
   "Loaded storms:",
-  selectedScenario?.initialStorms
+  selectedScenario.initialStorms
 );
 
 console.log(
   "Loaded crews:",
-  selectedScenario?.initialCrews
+  selectedScenario.initialCrews
 );
 
 

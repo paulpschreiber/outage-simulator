@@ -1,6 +1,10 @@
-import { describe, test, expect, afterAll } from "@jest/globals";
+import { describe, test, expect, afterAll, afterEach } from "@jest/globals";
 import { DATABASE, loadAllScenariosFromDB } from "../lib/DatabaseUtil.server";
-import { loadScenarioByID } from "../lib/ScenarioRepo.server";
+import {
+    DEFAULT_SCENARIO_NAME,
+    loadScenarioByID,
+    loadSelectedScenario,
+} from "../lib/ScenarioRepo.server";
 
 
 describe("Scenario database loading", () => {
@@ -168,5 +172,60 @@ describe("Scenario database loading", () => {
         ["NaN", Number.NaN],
     ])("loadScenarioByID returns null for %s", async (_label, id) => {
         expect(await loadScenarioByID(id)).toBeNull();
+    });
+
+    describe("loadSelectedScenario", () => {
+        const originalScenarioName = process.env.SCENARIO_NAME;
+
+        afterEach(() => {
+            if (originalScenarioName === undefined) {
+                delete process.env.SCENARIO_NAME;
+            } else {
+                process.env.SCENARIO_NAME = originalScenarioName;
+            }
+        });
+
+        // FR-1B: with no SCENARIO_NAME, the default scenario is played
+        test.each([
+            ["unset", undefined],
+            ["blank", "   "],
+        ])("loads the default scenario when SCENARIO_NAME is %s", async (_label, value) => {
+            if (value === undefined) {
+                delete process.env.SCENARIO_NAME;
+            } else {
+                process.env.SCENARIO_NAME = value;
+            }
+
+            const scenario = await loadSelectedScenario();
+
+            expect(scenario.name).toBe(DEFAULT_SCENARIO_NAME);
+        });
+
+        // FR-1B: SCENARIO_NAME chooses which scenario is played
+        test("loads the scenario named by SCENARIO_NAME", async () => {
+            process.env.SCENARIO_NAME = "Full Class Test Scenario";
+
+            const scenario = await loadSelectedScenario();
+
+            expect(scenario.name).toBe("Full Class Test Scenario");
+            expect(scenario.initialStorms.length).toBe(2);
+            expect(scenario.initialCrews.length).toBe(7);
+        });
+
+        test("loads a different scenario when SCENARIO_NAME names it", async () => {
+            process.env.SCENARIO_NAME = "Test Scenario 1";
+
+            const scenario = await loadSelectedScenario();
+
+            expect(scenario.name).toBe("Test Scenario 1");
+        });
+
+        test("rejects a SCENARIO_NAME that isn't in the database", async () => {
+            process.env.SCENARIO_NAME = "No Such Scenario";
+
+            await expect(loadSelectedScenario()).rejects.toThrow(
+                /Scenario "No Such Scenario" was not found\. Available scenarios: .*Full Class Test Scenario/
+            );
+        });
     });
 });
