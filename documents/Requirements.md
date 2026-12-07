@@ -1,6 +1,8 @@
 # Outage Simulator: Requirements
 
-This document combines the requirements from three source documents in this folder:
+This document is the up-to-date requirements documentation for the project. Where it differs from the original documents in this folder, this document is correct.
+
+It was built from three source documents:
 
 - **Final Report CS 4900.docx**: functional and non-functional requirements, restraints, and class design
 - **TestCases.docx**: class-level requirements and unit test cases
@@ -63,7 +65,7 @@ The affected requirements (NF-1A, NF-1C) have been revised below. Each keeps its
   - *Traced use cases:* UC3, UC4, UC5
   - *In code:* [GameManager.ts:74-77](../src/classes/GameManager.ts#L74-L77) (adds cost each tick), [Simulation.tsx:86-89](../src/Simulation.tsx#L86-L89) (live score), [Simulation.tsx:668-690](../src/Simulation.tsx#L668-L690) (operating cost display) *(tracks money spent; there is no budget limit)*
 - **FR-1E:** During Simulation, Users shall assign outage teams to locations to restore storms.
-  - *Traced use cases:* Not traced
+  - *Traced use cases:* UC3
   - *In code:* [Simulation.tsx:131](../src/Simulation.tsx#L131) (`assignCrewToStorm`), [Simulation.tsx:572-578](../src/Simulation.tsx#L572-L578) (storm dropdown), [BasicCrewAssignment.ts:7-54](../src/simulation/BasicCrewAssignment.ts#L7-L54), [CrewReassignment.ts:8-58](../src/simulation/CrewReassignment.ts#L8-L58) *(the FR-1E comment at [Crew.ts:26](../src/classes/Crew.ts#L26) is on `moveCrew`, which the game never calls)*
 
 ### FR-2 Data Handling
@@ -93,10 +95,10 @@ The affected requirements (NF-1A, NF-1C) have been revised below. Each keeps its
   - *Traced use cases:* UC3, UC4, UC5
   - *In code:* [Crew.ts:5-7](../src/classes/Crew.ts#L5-L7) (`location`, `efficiency`, `cost`), [Point.ts:5-10](../src/classes/Point.ts#L5-L10)
 - **FR-3B:** The system shall keep track of the size and position of a storm.
-  - *Traced use cases:* UC3, UC4, UC5 (see [Traceability Notes](#traceability-notes))
+  - *Traced use cases:* UC3, UC4, UC5
   - *In code:* [Storm.ts:5](../src/classes/Storm.ts#L5) (`size`), [Storm.ts:8](../src/classes/Storm.ts#L8) (`center`), [Simulation.tsx:844-852](../src/Simulation.tsx#L844-L852) (drawn as a circle)
 - **FR-3C:** The system shall perform calculations based on FR-3A and FR-3B to add to the budget tracked by a given simulation instance.
-  - *Traced use cases:* Not traced
+  - *Traced use cases:* UC4, UC7
   - *In code:* [GameManager.ts:74-77](../src/classes/GameManager.ts#L74-L77) (adds `crew.cost / 30` per working crew each tick) *(uses crew cost only; travel isn't charged and [Crew.calcRate](../src/classes/Crew.ts#L21-L23) is unused)*
 
 ### FR-4 Learnability
@@ -256,7 +258,7 @@ These two matrices mirror the ones in *Traceability tables Final.xlsx*.
 
 The spreadsheet's Requirements sheet, with these changes:
 - The labels match this file's requirement wording, including the single-scenario revisions.
-- FR-1E and FR-3C are listed with no marks, because the spreadsheet has no rows for them.
+- FR-1E and FR-3C have no rows in the spreadsheet. Their use cases were assigned in this file.
 - The FR-5 and FR-6 rows (in italics) are not in the spreadsheet. They use the traced use cases assigned in this file.
 
 | Requirement | UC1: Load Scenario | UC2: Start Sim | UC3: Assign Crew | UC4: Update Sim | UC5: Calculate Cost | UC6: End Restoration | UC7: Record Leaderboard | UC8: View Leaderboard |
@@ -265,7 +267,7 @@ The spreadsheet's Requirements sheet, with these changes:
 | FR-1B: Single scenario | ✓ | | | | | | | |
 | FR-1C: Scenario leaderboard | | | | | | ✓ | ✓ | ✓ |
 | FR-1D: Budget tracking | | | ✓ | ✓ | ✓ | | | |
-| FR-1E: Assign crews | | | | | | | | |
+| FR-1E: Assign crews | | | ✓ | | | | | |
 | FR-2A: Leaderboard data | | | | | | | ✓ | ✓ |
 | FR-2B: Leaderboard entry stats | | | | | | ✓ | ✓ | |
 | FR-2C: Name grabbing | | | | | | ✓ | ✓ | |
@@ -273,7 +275,7 @@ The spreadsheet's Requirements sheet, with these changes:
 | FR-2E: Scenario database | ✓ | | ✓ | | | | | ✓ |
 | FR-3A: Crew cost and position | | | ✓ | ✓ | ✓ | | | |
 | FR-3B: Storm size and position | | | ✓ | ✓ | ✓ | | | |
-| FR-3C: Budget calculation | | | | | | | | |
+| FR-3C: Budget calculation | | | | ✓ | | | ✓ | |
 | FR-4A: Tutorial | | ✓ | | | | | | |
 | *FR-5A: Road route request* | | | ✓ | | | | | |
 | *FR-5B: Travel time* | | | ✓ | ✓ | | | | |
@@ -307,18 +309,3 @@ See [Use Cases in Code](#use-cases-in-code) for where each use case is actually 
 | UC6: End Restoration | | | | ✓ | ✓ | ✓ | | | | | | | | | |
 | UC7: Record Leaderboard | | | | | | ✓ | | | | | | | | | |
 | UC8: View Leaderboard | ✓ | | | | | | | | | | | | | | |
-
----
-
-## Traceability Notes
-
-These mismatches between the source documents are recorded as they appear and have not been fixed here:
-
-- **Single scenario:** The source documents still describe multiple selectable scenarios, each with its own leaderboard. This file has been revised to the single-scenario scope (see [Scope Decision](#scope-decision-single-scenario)); the source documents have not.
-- **Architecture:** The source documents still describe a Flask backend and a two-container Docker setup. This file has been revised to Vite server actions and the five-service Docker Compose setup (see [Architecture Decision](#architecture-decision-vite-server-actions-react-and-docker-compose)); the source documents have not.
-- **FR-3 labels:** The traceability spreadsheet labels FR-3A "Crew Cost tracking" and FR-3B "Crew cost Calculation". The Final Report defines FR-3B as tracking the storm's size and position, and FR-3C as the cost calculation.
-- **Untraced requirements:** FR-1E and FR-3C have no row in the traceability matrix.
-- **New requirements:** FR-5 and FR-6 are not in the source documents or the traceability spreadsheet. Their traced use cases were assigned in this file.
-- **GameManager:** TestCases.docx adds a `totalBudgetUsed` attribute that is not in the Final Report's class design.
-- **Storm.CalcOutages:** The Final Report says it returns a percentage. TestCases.docx says it returns an amount of people, which matches its test (100 × 0.5 = 50).
-- **TestChangeAvailability:** The test calls `changeAvailability(False)` but asserts that `IsAvailable == True`.
