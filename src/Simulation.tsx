@@ -38,7 +38,7 @@ export default function Simulation(args: {selectedScenario: Scenario}) {
   
   //variable states are now owned by react and can be updated per frame locally
   const [storms, setStorms] = useState(() =>
-    (args.selectedScenario.initialStorms ?? []).map((storm) =>
+    args.selectedScenario.initialStorms.map((storm) =>
       Object.assign(
         Object.create(Storm.prototype) as Storm,
         storm,

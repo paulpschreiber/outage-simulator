@@ -2,6 +2,7 @@ import { describe, test, expect, jest, afterEach } from "@jest/globals";
 import { MainStormGenerator } from "../simulation/MainStormGenerator";
 import Storm from "../classes/Storm";
 import Point from "../classes/Point";
+import { stormPool } from "../simulation/StormPool";
 
 function makeStorm(
     name: string,
@@ -135,3 +136,50 @@ describe("MainStormGenerator Decision Coverage", () => {
     })
 
 })
+
+
+describe("MainStormGenerator storm pool", () => {
+    // Fully restored storms (population 0) don't count as active, so up to
+    // four new storms spawn per call
+    function restoredTriggers(count: number): Storm[] {
+        return Array.from({ length: count }, (_, i) => {
+            const storm = makeStorm(`Trigger ${i}`, 1);
+            storm.populationAffected = 0;
+            return storm;
+        });
+    }
+
+    // FR-6F: at most four new main storms are spawned at once
+    test("spawns at most four storms per call and queues the rest", () => {
+        const generator = new MainStormGenerator();
+
+        const first = generator.generateStorms(restoredTriggers(6));
+        const second = generator.generateStorms([]);
+
+        expect(first).toHaveLength(4);
+        expect(second).toHaveLength(2);
+    });
+
+    // FR-6E: pool storms don't repeat until the pool is used up, then reuse starts
+    test("reuses the storm pool once every storm has been spawned", () => {
+        const generator = new MainStormGenerator();
+        const triggers = restoredTriggers(stormPool.length + 1);
+
+        const spawned: Storm[] = generator.generateStorms(triggers);
+        while (spawned.length < triggers.length) {
+            const next = generator.generateStorms([]);
+            if (next.length === 0) {
+                break;
+            }
+            spawned.push(...next);
+        }
+
+        expect(spawned).toHaveLength(stormPool.length + 1);
+
+        const firstRound = spawned.slice(0, stormPool.length).map((storm) => storm.name);
+        expect(new Set(firstRound).size).toBe(stormPool.length);
+
+        const reused = spawned[stormPool.length];
+        expect(stormPool.map((template) => template.name)).toContain(reused.name);
+    });
+});

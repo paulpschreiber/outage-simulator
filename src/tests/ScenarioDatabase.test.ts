@@ -1,5 +1,6 @@
 import { describe, test, expect, afterAll } from "@jest/globals";
 import { DATABASE, loadAllScenariosFromDB } from "../lib/DatabaseUtil.server";
+import { loadScenarioByID } from "../lib/ScenarioRepo";
 
 
 describe("Scenario database loading", () => {
@@ -114,5 +115,47 @@ describe("Scenario database loading", () => {
         expect(southBendCrew.location.y).toBeCloseTo(-86.2520);
         expect(southBendCrew.efficiency).toBeCloseTo(15.0);
         expect(southBendCrew.cost).toBeCloseTo(2100.0);
+    });
+
+    // FR-2E: a single scenario can be loaded by its ID
+    test("loadScenarioByID loads the scenario with its storms, crews and initial state", async () => {
+        const scenarios = await loadAllScenariosFromDB();
+        const listed = scenarios.find(
+            (scenario) => scenario.name === "Full Class Test Scenario"
+        );
+
+        if (listed === undefined) {
+            throw new Error("Full Class Test Scenario was not found in the database.");
+        }
+
+        const scenario = await loadScenarioByID(listed.id);
+
+        if (scenario === null) {
+            throw new Error("loadScenarioByID did not load the scenario's storms.");
+        }
+
+        expect(scenario.id).toBe(listed.id);
+        expect(scenario.name).toBe("Full Class Test Scenario");
+        expect(scenario.leaderboardId).toBe(listed.leaderboardId);
+        expect(scenario.initialStorms.length).toBe(2);
+        expect(scenario.initialCrews.length).toBe(7);
+
+        const kalamazooStorm = scenario.initialStorms.find(
+            (storm) => storm.name === "Kalamazoo Supercell"
+        );
+        expect(kalamazooStorm?.percentRestored).toBeCloseTo(0.25);
+
+        for (const crew of scenario.initialCrews) {
+            expect(typeof crew.isAvailable).toBe("boolean");
+        }
+
+        expect(scenario.initialState).not.toBeNull();
+        expect(typeof scenario.initialState?.timePassed).toBe("number");
+        expect(typeof scenario.initialState?.totalPercentRestored).toBe("number");
+        expect(typeof scenario.initialState?.totalBudgetUsed).toBe("number");
+    });
+
+    test("loadScenarioByID returns null for an ID that doesn't exist", async () => {
+        expect(await loadScenarioByID(-1)).toBeNull();
     });
 });

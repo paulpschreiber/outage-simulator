@@ -20,7 +20,7 @@ export default class Scenario {//this entire class is filled with things we neve
 
 
     leaderboardId: number;
-    initialStorms: Storm[] | null;
+    initialStorms: Storm[];
     initialCrews: Crew[];
     initialState: ScenarioState | null;
 
@@ -29,7 +29,7 @@ export default class Scenario {//this entire class is filled with things we neve
         this.id = id;
         this.name = name ?? "";
         this.leaderboardId = leaderboard_id;
-        this.initialStorms = null;
+        this.initialStorms = [];
         this.initialCrews = [];
         this.initialState = null;
     }
@@ -40,14 +40,14 @@ export default class Scenario {//this entire class is filled with things we neve
     }
     //FR-1B: System Shall have different selectable storm scenarios
     addStorm(storm: Storm): void {
-        this.initialStorms?.push(storm);
+        this.initialStorms.push(storm);
     }
 
     //FR-1B-2: each scenario will have its own set of crews
     setInitialCrews(crews: Crew[]): void {
         this.initialCrews = crews;
     }
-    getStorms(): Storm[] | null {
+    getStorms(): Storm[] {
         return this.initialStorms;
     }
 
