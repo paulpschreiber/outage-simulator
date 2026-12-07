@@ -19,7 +19,7 @@ Docker Compose, the database setup script and the app all read these from `.env`
 | `DB_USER` | Yes | Database user the app connects as. Docker Compose creates this user when the database container is first set up. |
 | `DB_PASSWORD` | Yes | Password for `DB_USER`. Docker Compose sets it on the same first setup. |
 | `DB_NAME` | Yes | Name of the database. Should be `outage`: the setup script always creates its tables in `outage`, and the app falls back to `outage` if this is unset. |
-| `VITE_OSRM_URL` | No | Route endpoint of the OSRM server crews use for road routes, e.g. `http://localhost:5000/route/v1`. If unset, crews travel in straight lines. Restart `npm run dev` after changing it. |
+| `OSRM_URL` | No | Route endpoint of the OSRM server crews use for road routes, e.g. `http://localhost:5000/route/v1`. The app server reads it, not the browser. If unset, crews travel in straight lines. Docker Compose sets it to `http://osrm:5000/route/v1` for the `web` service. |
 | `OSRM_REGION` | No | Name of the OpenStreetMap extract in `osrm-data/`, without `.osm.pbf`. Defaults to `us-midwest-latest`. Only used by Docker Compose. |
 
 Example:
@@ -29,14 +29,14 @@ DB_HOST=127.0.0.1
 DB_USER=outage_app
 DB_PASSWORD=change-me
 DB_NAME=outage
-VITE_OSRM_URL=http://localhost:5000/route/v1
+OSRM_URL=http://localhost:5000/route/v1
 ```
 
 The `DB_*` user, password and database name are applied only when the MariaDB container starts with an empty data volume. To change them later, remove the volume (`docker compose down -v`) and start again.
 
 ## Crew routing (OSRM)
 
-Crews drive along road routes from [leaflet-routing-machine](https://www.liedman.net/leaflet-routing-machine/) using a self-hosted OSRM server. Its endpoint is set by `VITE_OSRM_URL` (see [Environment variables](#environment-variables)).
+Crews drive along road routes from a self-hosted OSRM server. The `fetchRoute` server action (`src/lib/routing.server.ts`) calls OSRM's HTTP API from the app server. Its endpoint is set by `OSRM_URL` (see [Environment variables](#environment-variables)).
 
 To run OSRM with Docker Compose, download an OpenStreetMap extract from [Geofabrik](https://download.geofabrik.de/) into `osrm-data/` first. The default is [`us-midwest-latest.osm.pbf`](https://download.geofabrik.de/north-america/us-midwest-latest.osm.pbf); to use a different file, set `OSRM_REGION` in `.env` to its name without `.osm.pbf`. Then run `docker compose up -d osrm`. The first start preprocesses the map, which can take a long time and several GB of memory for the Midwest; later starts reuse the processed files.
 

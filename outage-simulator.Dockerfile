@@ -12,7 +12,7 @@ COPY . .
 
 # The server actions (*.server.ts) run inside the Vite server, which also
 # serves the React client.
-# DB_HOST / DB_USER / DB_PASSWORD / DB_NAME / VITE_OSRM_URL come from the
+# DB_HOST / DB_USER / DB_PASSWORD / DB_NAME / OSRM_URL come from the
 # environment at runtime (e.g. env_file: .env in docker-compose).
 EXPOSE 5173
 

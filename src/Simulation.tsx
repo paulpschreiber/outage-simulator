@@ -15,7 +15,8 @@ import { BasicCrewAssignmentPolicy } from "./simulation/BasicCrewAssignment";
 import { CrewReassignmentPolicy } from "./simulation/CrewReassignment.ts";
 import { SimulationScoring } from "./simulation/SimulationScoring.ts";
 import { loadLeaderboardEntriesFromDB, submitLeaderboardScore } from "./lib/DatabaseUtil.server.ts";
-import { fetchRoute, positionAlong, travelMsFor, type LatLngTuple } from "./lib/routing.ts";
+import { fetchRoute } from "./lib/routing.server.ts";
+import { positionAlong, travelMsFor, type LatLngTuple } from "./lib/routing.ts";
 
 // How often traveling crew markers advance along their routes
 const ROUTE_ANIMATION_TICK_MS = 200;

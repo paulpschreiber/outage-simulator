@@ -30,7 +30,7 @@ export async function loadScenarioByID(id: number): Promise<Scenario | null> {
         return null;
     }
 
-    const scenario = new Scenario(scenarioRow.id, scenarioRow.name);
+    const scenario = new Scenario(scenarioRow.id, scenarioRow.leaderboardId, scenarioRow.name);
 
     const crewRows = await queryBuilder
         .selectFrom(tCrew)

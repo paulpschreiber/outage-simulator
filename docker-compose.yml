@@ -34,6 +34,8 @@ services:
     environment:
       # Reach MariaDB by its service name on the compose network
       DB_HOST: db
+      # Reach OSRM by its service name; routing runs server-side
+      OSRM_URL: http://osrm:5000/route/v1
     ports:
       - 5173:5173
     depends_on:
