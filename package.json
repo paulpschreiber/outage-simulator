@@ -15,7 +15,6 @@
     "dotenv": "^17.4.2",
     "leaflet": "^1.9.4",
     "leaflet-drift-marker": "^2.0.0",
-    "leaflet-routing-machine": "^3.2.12",
     "mariadb": "^3.5.5",
     "react": "^19.0.0-rc.1",
     "react-dom": "^19.0.0-rc.1",

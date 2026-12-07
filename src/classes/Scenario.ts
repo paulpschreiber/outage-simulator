@@ -1,5 +1,5 @@
-import Crew from "./Crew";
-import Storm from "./Storm";
+import Crew from "./Crew.ts";
+import Storm from "./Storm.ts";
 
 export type LeaderboardEntry = {
     name: string;

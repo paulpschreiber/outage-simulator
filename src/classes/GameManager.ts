@@ -28,11 +28,6 @@ export default class GameManager {
         
     }
 
-    loadScenarioFromDataBase(path:string) :boolean {
-        //no database yet, return false
-        return false;
-    }
-
     //FR-1A: system allows users to run the simulator
     scenarioStart(): void {
         this.scenarioRunning = true;

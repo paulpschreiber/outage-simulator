@@ -3,16 +3,16 @@ import { createPool } from "mariadb";
 import { MariaDBConnection } from "ts-sql-query/connections/MariaDBConnection.js";
 import { MariaDBPoolQueryRunner } from "ts-sql-query/queryRunners/MariaDBPoolQueryRunner.js";
 
-import { tScenario } from "../schemas/tScenario";
-import { tCrew } from "../schemas/tCrew";
-import { tStorm } from "../schemas/tStorm";
-import { tLeaderboardEntry } from "../schemas/tLeaderboardEntry";
+import { tScenario } from "../schemas/tScenario.ts";
+import { tCrew } from "../schemas/tCrew.ts";
+import { tStorm } from "../schemas/tStorm.ts";
+import { tLeaderboardEntry } from "../schemas/tLeaderboardEntry.ts";
 
-import Scenario from "../classes/Scenario";
-import Crew from "../classes/Crew";
-import Point from "../classes/Point";
-import Storm from "../classes/Storm";
-import LeaderboardEntry from "../classes/LeaderboardEntry";
+import Scenario from "../classes/Scenario.ts";
+import Crew from "../classes/Crew.ts";
+import Point from "../classes/Point.ts";
+import Storm from "../classes/Storm.ts";
+import LeaderboardEntry from "../classes/LeaderboardEntry.ts";
 
 config();
 

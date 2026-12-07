@@ -3,7 +3,7 @@ import {
     distanceMeters,
     FALLBACK_SPEED_METERS_PER_SECOND,
     type LatLngTuple,
-} from "../simulation/RouteMath";
+} from "../simulation/RouteMath.ts";
 
 config();
 

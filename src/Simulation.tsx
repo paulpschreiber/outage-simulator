@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Circle, MapContainer, Polyline, Popup, TileLayer } from "react-leaflet";
 import { SideBar } from "./components/SideBar.tsx";
 import { CrewEntry } from "./components/CrewEntry.tsx";
@@ -28,7 +27,6 @@ interface RouteAnimation {
 }
 
 export default function Simulation(args: {selectedScenario: Scenario}) {
-  const navigate = useNavigate();
   const mapRef = useRef(null);
   const [mapFocus, setMapFocus] = useState<LatLngExpression>([
     44.308127, -84.704229,

@@ -76,10 +76,4 @@ describe ("GameManager", () => {
         expect(manager.crewList[0]).toBe(crew);
         expect(manager.crewList[0].name).toBe("Crew1");
     })
-
-    test("LoadScenarioFromDatabase returns false for now, not implemented", () => {
-        const manager = new GameManager();
-
-        expect(manager.loadScenarioFromDataBase("test/path")).toBe(false)
-    })
 })
