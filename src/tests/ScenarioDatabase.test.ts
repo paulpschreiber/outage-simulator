@@ -1,6 +1,6 @@
 import { describe, test, expect, afterAll } from "@jest/globals";
 import { DATABASE, loadAllScenariosFromDB } from "../lib/DatabaseUtil.server";
-import { loadScenarioByID } from "../lib/ScenarioRepo";
+import { loadScenarioByID } from "../lib/ScenarioRepo.server";
 
 
 describe("Scenario database loading", () => {
@@ -156,6 +156,17 @@ describe("Scenario database loading", () => {
     });
 
     test("loadScenarioByID returns null for an ID that doesn't exist", async () => {
-        expect(await loadScenarioByID(-1)).toBeNull();
+        // A valid ID far above any seeded scenario, so the query runs and finds nothing
+        expect(await loadScenarioByID(2147483647)).toBeNull();
+    });
+
+    // Server action input check: invalid IDs are rejected before querying
+    test.each([
+        ["a negative ID", -1],
+        ["zero", 0],
+        ["a non-integer ID", 1.5],
+        ["NaN", Number.NaN],
+    ])("loadScenarioByID returns null for %s", async (_label, id) => {
+        expect(await loadScenarioByID(id)).toBeNull();
     });
 });

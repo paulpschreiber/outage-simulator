@@ -12,6 +12,11 @@ import { tStorm } from "../schemas/tStorm";
 import { tScenarioInitialState } from "../schemas/tScenarioInitialState";
 
 export async function loadScenarioByID(id: number): Promise<Scenario | null> {
+    // Server action: the browser can call this, so reject anything that isn't a valid ID
+    if (!Number.isInteger(id) || id < 1) {
+        return null;
+    }
+
     const queryBuilder = new DBConnection(
         new MariaDBPoolQueryRunner(DATABASE)
     );
