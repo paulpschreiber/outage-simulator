@@ -34,12 +34,14 @@ export default function Leaderboard({ entries }: LeaderboardProps) {
 					<p style={styles.description}>
 						Make critical decisions, manage the grid, and restore power.
 					</p>
-					<a href="/app" style={styles.button}>
-						Start simulation <span aria-hidden="true">→</span>
-					</a>
-					<a href="/tutorial" style={styles.button}>
-						How To Play <span aria-hidden="true">→</span>
-					</a>
+					<div style={styles.actions}>
+						<a href="/app" style={styles.button}>
+							Start simulation <span aria-hidden="true">→</span>
+						</a>
+						<a href="/tutorial" style={styles.button}>
+							How To Play <span aria-hidden="true">→</span>
+						</a>
+					</div>
 				</section>
 			</div>
 			
@@ -124,6 +126,12 @@ const styles: Record<string, React.CSSProperties> = {
 		color: "#cbd5e1",
 		fontSize: "1.1rem",
 		lineHeight: 1.7,
+	},
+	actions: {
+		display: "flex",
+		flexWrap: "wrap",
+		justifyContent: "center",
+		gap: "1rem",
 	},
 	button: {
 		display: "inline-flex",
