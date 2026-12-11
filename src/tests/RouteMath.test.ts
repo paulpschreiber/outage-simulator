@@ -83,3 +83,27 @@ describe("positionAlong", () => {
         expect(positionAlong(badPath, 0.5)).toEqual([45, -84]);
     });
 });
+
+describe("positionAlong metamorphic relation: path reversal", () => {
+    // MR: the point at fraction f from the start is the point at 1 - f from the end
+    function expectSamePoint(actual: LatLngTuple, expected: LatLngTuple) {
+        expect(actual[0]).toBeCloseTo(expected[0], 6);
+        expect(actual[1]).toBeCloseTo(expected[1], 6);
+    }
+
+    test("MT-1: reversing a two-segment path and using 1 - f gives the same point", () => {
+        const source: LatLngTuple[] = [[44, -85], [44, -84], [45, -84]];
+        const fraction = 0.25;
+        const followUp = [...source].reverse();
+
+        expectSamePoint(positionAlong(followUp, 1 - fraction), positionAlong(source, fraction));
+    });
+
+    test("MT-2: reversing an irregular diagonal path and using 1 - f gives the same point", () => {
+        const source: LatLngTuple[] = [[42.3, -83.0], [42.9, -84.6], [43.6, -84.2], [44.8, -85.6]];
+        const fraction = 0.7;
+        const followUp = [...source].reverse();
+
+        expectSamePoint(positionAlong(followUp, 1 - fraction), positionAlong(source, fraction));
+    });
+});
