@@ -34,7 +34,7 @@ describe("Scenario database loading", () => {
         expect(scenario.name).toBe("Full Class Test Scenario");
 
         expect(scenario.initialStorms.length).toBe(2);
-        expect(scenario.initialCrews.length).toBe(7);
+        expect(scenario.initialCrews.length).toBe(9);
 
         const Kalamazoostorm = scenario.initialStorms.find(
             (storm) => storm.name === "Kalamazoo Supercell"
@@ -102,22 +102,22 @@ describe("Scenario database loading", () => {
 
         expect(grandRapidsCrew.location.x).toBeCloseTo(42.9634);
         expect(grandRapidsCrew.location.y).toBeCloseTo(-85.6681);
-        expect(grandRapidsCrew.efficiency).toBeCloseTo(10.0);
+        expect(grandRapidsCrew.efficiency).toBeCloseTo(45.0);
         expect(grandRapidsCrew.cost).toBeCloseTo(1000.0);
 
         expect(lansingCrew.location.x).toBeCloseTo(42.7325);
         expect(lansingCrew.location.y).toBeCloseTo(-84.5555);
-        expect(lansingCrew.efficiency).toBeCloseTo(11.0);
+        expect(lansingCrew.efficiency).toBeCloseTo(50.0);
         expect(lansingCrew.cost).toBeCloseTo(1100.0);
 
         expect(jacksonCrew.location.x).toBeCloseTo(42.2459);
         expect(jacksonCrew.location.y).toBeCloseTo(-84.4013);
-        expect(jacksonCrew.efficiency).toBeCloseTo(12.0);
+        expect(jacksonCrew.efficiency).toBeCloseTo(50.0);
         expect(jacksonCrew.cost).toBeCloseTo(1200.0);
 
         expect(southBendCrew.location.x).toBeCloseTo(41.6764);
         expect(southBendCrew.location.y).toBeCloseTo(-86.2520);
-        expect(southBendCrew.efficiency).toBeCloseTo(15.0);
+        expect(southBendCrew.efficiency).toBeCloseTo(65.0);
         expect(southBendCrew.cost).toBeCloseTo(2100.0);
     });
 
@@ -142,7 +142,7 @@ describe("Scenario database loading", () => {
         expect(scenario.name).toBe("Full Class Test Scenario");
         expect(scenario.leaderboardId).toBe(listed.leaderboardId);
         expect(scenario.initialStorms.length).toBe(2);
-        expect(scenario.initialCrews.length).toBe(7);
+        expect(scenario.initialCrews.length).toBe(9);
 
         const kalamazooStorm = scenario.initialStorms.find(
             (storm) => storm.name === "Kalamazoo Supercell"
@@ -209,7 +209,7 @@ describe("Scenario database loading", () => {
 
             expect(scenario.name).toBe("Full Class Test Scenario");
             expect(scenario.initialStorms.length).toBe(2);
-            expect(scenario.initialCrews.length).toBe(7);
+            expect(scenario.initialCrews.length).toBe(9);
         });
 
         test("loads a different scenario when SCENARIO_NAME names it", async () => {
