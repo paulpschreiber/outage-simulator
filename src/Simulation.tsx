@@ -16,7 +16,6 @@ import { SimulationScoring } from "./simulation/SimulationScoring.ts";
 import { loadLeaderboardEntriesFromDB, submitLeaderboardScore } from "./lib/DatabaseUtil.server.ts";
 import { fetchRoute } from "./lib/routing.server.ts";
 import { positionAlong, travelMsFor, type LatLngTuple } from "./lib/routing.ts";
-import { stringDoubleValueSourceType } from "ts-sql-query/utils/symbols";
 
 // How often traveling crew markers advance along their routes
 const ROUTE_ANIMATION_TICK_MS = 200;
