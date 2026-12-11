@@ -107,3 +107,34 @@ describe("positionAlong metamorphic relation: path reversal", () => {
         expectSamePoint(positionAlong(followUp, 1 - fraction), positionAlong(source, fraction));
     });
 });
+
+describe("positionAlong metamorphic relation: longitude shift", () => {
+    // MR: shifting every longitude by k shifts the result's longitude by k and leaves latitude unchanged
+    function shiftLongitude(path: LatLngTuple[], k: number): LatLngTuple[] {
+        return path.map(([lat, lng]) => [lat, lng + k] as LatLngTuple);
+    }
+
+    test("MT-3: shifting a two-segment path east by 2 degrees shifts the point east by 2 degrees", () => {
+        const source: LatLngTuple[] = [[44, -85], [44, -84], [45, -84]];
+        const fraction = 0.4;
+        const k = 2;
+
+        const sourcePoint = positionAlong(source, fraction);
+        const followUpPoint = positionAlong(shiftLongitude(source, k), fraction);
+
+        expect(followUpPoint[0]).toBeCloseTo(sourcePoint[0], 6);
+        expect(followUpPoint[1]).toBeCloseTo(sourcePoint[1] + k, 6);
+    });
+
+    test("MT-4: shifting an irregular diagonal path west by 1.5 degrees shifts the point west by 1.5 degrees", () => {
+        const source: LatLngTuple[] = [[42.3, -83.0], [42.9, -84.6], [43.6, -84.2], [44.8, -85.6]];
+        const fraction = 0.7;
+        const k = -1.5;
+
+        const sourcePoint = positionAlong(source, fraction);
+        const followUpPoint = positionAlong(shiftLongitude(source, k), fraction);
+
+        expect(followUpPoint[0]).toBeCloseTo(sourcePoint[0], 6);
+        expect(followUpPoint[1]).toBeCloseTo(sourcePoint[1] + k, 6);
+    });
+});
