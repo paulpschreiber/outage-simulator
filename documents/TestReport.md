@@ -146,6 +146,109 @@ describe("positionAlong metamorphic relation: longitude shift", () => {
 });
 ```
 
-# Mutation Testing
+## Mutation Testing
 
-## Operators and Mutants
+**Unit Tested:** `MainStormGenerator.generateStorms()` in `src/simulation/MainStormGenerator.ts`
+
+Mutation testing was performed to evaluate whether our existing test cases could detect faults introduced into the storm-generation logic. Seven mutants were created using three mutation operators: Relational Operator Replacement (ROR), Logical Operator Replacement (LOR), and Conditional Negation (CNI).
+
+Each mutant was stored as a separate TypeScript file in `src/tests/mutants/`, preserving the original implementation. The import in `MainStormGenerator.test.ts` was temporarily changed to point to each mutant, and all 10 available Jest tests were executed.
+
+A mutant is considered killed when at least one test case produces a different observable result from the original program. In our Jest tests, this was identified by an assertion failing against the mutant when that same assertion passed against the original implementation.
+
+### Mutation Operator 1: Relational Operator Replacement (ROR)
+
+This operator replaces a relational comparison with a different comparison operator, potentially changing when a condition evaluates to true.
+
+Three mutants were created:
+
+| Mutant | Original Code | Mutated Code |
+|---|---|---|
+| M1 | `percentRestored >= 0.75` | `percentRestored > 0.75` |
+| M2 | `percentRestored >= 0.75` | `percentRestored < 0.75` |
+| M3 | `activeMainStorms < this.maxActiveStorms` | `activeMainStorms <= this.maxActiveStorms` |
+
+**Results:**
+
+- **M1:** Killed by TC-5. At exactly 75% restoration, the mutant failed to generate the expected storm.
+- **M2:** Killed by TC-4, TC-5, TC-6, TC-7, TC-8, TC-9, and TC-10. Reversing the restoration comparison caused storms to trigger below 75% instead of at or above 75%.
+- **M3:** Killed by TC-9. The mutant generated five storms instead of the maximum permitted four.
+
+All three ROR mutants were killed.
+
+### Mutation Operator 2: Logical Operator Replacement (LOR)
+
+This operator changes a logical operator, such as replacing AND (`&&`) with OR (`||`). This can allow a condition to evaluate to true when it should be false.
+
+Two mutants were created:
+
+| Mutant | Original Code | Mutation |
+|---|---|---|
+| M4 | `percentRestored >= 0.75 && !triggeredStorms.has(...)` | Replace `&&` with `\|\|` |
+| M5 | `pendingSpawns > 0 && activeMainStorms < maxActiveStorms` | Replace the first `&&` with `\|\|` |
+
+**Results:**
+
+- **M4:** Killed by TC-6 and TC-8. The mutant generated storms below the required 75% restoration threshold because the storm had not previously triggered.
+- **M5:** Killed by TC-2, TC-3, TC-4, TC-5, TC-6, TC-7, TC-8, and TC-9. The mutant allowed storm generation without pending spawn requests and could violate the active-storm limit.
+
+Both LOR mutants were killed.
+
+### Mutation Operator 3: Conditional Negation (CNI)
+
+This operator reverses the truth value of a condition by adding or removing a logical NOT (`!`).
+
+Two mutants were created:
+
+| Mutant | Original Code | Mutated Code |
+|---|---|---|
+| M6 | `if (storm.isPopupOutage)` | `if (!storm.isPopupOutage)` |
+| M7 | `!this.triggeredStorms.has(storm.name)` | `this.triggeredStorms.has(storm.name)` |
+
+**Results:**
+
+- **M6:** Killed by TC-3, TC-4, TC-5, TC-7, TC-9, and TC-10. The mutant skipped main storms while incorrectly allowing popup outages to trigger storm generation.
+- **M7:** Killed by TC-4, TC-5, TC-7, TC-9, and TC-10. The mutant prevented newly encountered storms from triggering because their names were not already present in the triggered-storm set.
+
+Both CNI mutants were killed.
+
+### Test Execution Results
+
+All 10 available test cases were executed against each mutant. TC-1 through TC-8 are the original decision-coverage tests. TC-9 verifies the four-storm limit and queued spawning, while TC-10 verifies storm-pool template reuse.
+
+**K = Test killed the mutant (failed)**
+
+**P = Test passed against the mutant**
+
+| Mutant | TC-1 | TC-2 | TC-3 | TC-4 | TC-5 | TC-6 | TC-7 | TC-8 | TC-9 | TC-10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| M1 | P | P | P | P | K | P | P | P | P | P |
+| M2 | P | P | P | K | K | K | K | K | K | K |
+| M3 | P | P | P | P | P | P | P | P | K | P |
+| M4 | P | P | P | P | P | K | P | K | P | P |
+| M5 | P | K | K | K | K | K | K | K | K | P |
+| M6 | P | P | K | K | K | P | K | P | K | K |
+| M7 | P | P | P | K | K | P | K | P | K | K |
+
+### Mutation Testing Summary
+
+| Mutation Operator | Mutants Generated | Mutants Killed | Mutants Survived |
+|---|---|---|---|
+| Relational Operator Replacement (ROR) | 3 | 3 | 0 |
+| Logical Operator Replacement (LOR) | 2 | 2 | 0 |
+| Conditional Negation (CNI) | 2 | 2 | 0 |
+| **Total** | **7** | **7** | **0** |
+
+The mutation score is calculated as:
+
+**Mutation Score = (Killed Mutants / Total Non-Equivalent Mutants) × 100**
+
+**Mutation Score = (7 / 7) × 100 = 100%**
+
+All seven selected mutants were killed by the existing 10 test cases.
+
+The results demonstrate that the test suite successfully detected the seven deliberately introduced faults in storm restoration thresholds, logical conditions, popup-outage handling, and storm-generation limits.
+
+An important finding was that M3 passed all eight original decision-coverage tests but was killed by the additional storm-pool test. This demonstrates how tests targeting specific behavioral requirements can detect faults that decision-coverage tests alone may miss.
+
+The 100% mutation score applies to the seven selected mutants and does not imply that every possible mutant of `generateStorms()` would be detected.

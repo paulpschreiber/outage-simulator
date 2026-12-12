@@ -1,0 +1,97 @@
+// Mutation testing copy — M3 (ROR). Do not import into production.
+
+import Storm from "../../classes/Storm";
+import Point from "../../classes/Point";
+import { stormPool } from "../../simulation/StormPool";
+
+export class MainStormGenerator {
+
+    private readonly maxActiveStorms = 4;
+
+    // Keeps track of storms that already reached 75%
+    private triggeredStorms = new Set<string>();
+
+    // Stores spawn requests when four storms are already active
+    private pendingSpawns = 0;
+
+    // Prevents repeating storm templates until the pool is exhausted
+    private usedTemplates = new Set<string>();
+
+    generateStorms(storms: Storm[]): Storm[] {
+
+        // Check every existing main storm for 75% restoration
+        for (const storm of storms) {
+
+            // Popup outages cannot generate main storms
+            if (storm.isPopupOutage) {
+                continue;
+            }
+
+            // Only trigger once per main storm
+            if (
+                storm.percentRestored >= 0.75 &&
+                !this.triggeredStorms.has(storm.name)
+            ) {
+                this.triggeredStorms.add(storm.name);
+                this.pendingSpawns++;
+            }
+        }
+
+        // Count incomplete main storms only
+        let activeMainStorms = storms.filter(
+            (storm) =>
+                !storm.isPopupOutage &&
+                storm.populationAffected > 0
+        ).length;
+
+        const newStorms: Storm[] = [];
+
+        // Process queued spawns whenever capacity is available
+        while (
+            this.pendingSpawns > 0 &&
+            activeMainStorms <= this.maxActiveStorms &&
+            stormPool.length > 0
+        ) {
+            const newStorm = this.createRandomStorm();
+
+            newStorms.push(newStorm);
+
+            this.pendingSpawns--;
+            activeMainStorms++;
+        }
+
+        return newStorms;
+    }
+
+    private createRandomStorm(): Storm {
+
+        // Select from storms not yet used this game
+        let available = stormPool.filter(
+            (template) => !this.usedTemplates.has(template.name)
+        );
+
+        // Reuse templates if the entire pool has been used
+        if (available.length === 0) {
+            this.usedTemplates.clear();
+            available = stormPool;
+        }
+
+        const randomIndex = Math.floor(
+            Math.random() * available.length
+        );
+
+        const template = available[randomIndex];
+
+        this.usedTemplates.add(template.name);
+        
+
+        // Create a new main storm using the predefined data
+        return new Storm(
+            template.name,
+            template.size,
+            template.damage,
+            template.populationAffected,
+            new Point(template.latitude, template.longitude)
+        );
+    }
+}
