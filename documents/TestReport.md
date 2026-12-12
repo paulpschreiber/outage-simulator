@@ -156,6 +156,24 @@ Each mutant was stored as a separate TypeScript file in `src/tests/mutants/`, pr
 
 A mutant is considered killed when at least one test case produces a different observable result from the original program. In our Jest tests, this was identified by an assertion failing against the mutant when that same assertion passed against the original implementation.
 
+### Test Cases Used
+
+All seven mutants were evaluated using the same 10 existing Jest test cases from `src/tests/MainStormGenerator.test.ts`. TC-1 through TC-8 test decision coverage, while TC-9 and TC-10 verify storm-generation behavior.
+
+| Test Case | Description |
+|---|---|
+| TC-1 | Verifies that the `for` loop executes when a storm is provided. |
+| TC-2 | Verifies that the `for` loop is skipped when the storm array is empty. |
+| TC-3 | Verifies that popup outages are excluded from triggering new storms. |
+| TC-4 | Verifies that a regular storm can trigger a new storm when the restoration condition is met. |
+| TC-5 | Verifies that reaching exactly 75% restoration triggers a new storm. |
+| TC-6 | Verifies that restoration below 75% does not trigger a new storm. |
+| TC-7 | Verifies that the `while` loop executes when spawning conditions are satisfied. |
+| TC-8 | Verifies that the `while` loop is skipped when no new storm should be generated. |
+| TC-9 | Verifies that no more than four storms are generated per call and remaining spawn requests are queued. |
+| TC-10 | Verifies that storm templates are reused after the entire storm pool has been exhausted. |
+
+
 ### Mutation Operator 1: Relational Operator Replacement (ROR)
 
 This operator replaces a relational comparison with a different comparison operator, potentially changing when a condition evaluates to true.
